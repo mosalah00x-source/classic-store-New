@@ -283,3 +283,11 @@ At comparison time the canonical records included the expanded evidence sections
 
 - Canonical task records: [PR-22.md](./PR-22.md) and [PR-23.md](./PR-23.md), each updated with the observed order, rationale, graph evidence and limitations.
 - No Visual QA status or PO approval status was changed by this chronology correction.
+
+
+## 2026-11-30 — FE-021 category-count checkpoint
+
+- The `FrontendApp` prototype source `docs/ui-reference/index.html` (line 18, `.cats` grid) contains **5** category cards (`category-1.jpg` through `category-5.jpg`). This is a source-file count; the live `localhost:8000` rendering has not yet been inspected in this session.
+- The application code currently limits the category list with a slice of **8**.
+- The number **9** in DB-011 refers to subcategories, not the homepage category-card grid.
+- FE-021 remains undecided. The PO's live comparison of `localhost:8000` (prototype) against `localhost:3000` (application) is pending. No code, task-register status, or PR was changed as part of this checkpoint.
