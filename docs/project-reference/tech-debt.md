@@ -18,7 +18,7 @@
 
 ### تحقق PR #31 — DOC-01 / DOC-02
 
-- PR #31 ما زال Open وDraft وغير مدمج، ويستهدف `BackendApp`.
+- [تاريخي — 2026-11-23] PR #31 كان Open وDraft وغير مدمج، ويستهدف `BackendApp`. الحالة الحالية موثقة في سجل المصالحة بتاريخ 2026-11-29، وتشمل Merge SHA والـ actor والـ Timeline event.
 - Head سابق قبل DOC-02: `96c8648ab5b7f3143149297e0b6f0ffae70b99af`; Run #115 / `45155049507` — success، 3/3 على SHA نفسه.
 - Head وقت بدء DOC-02 audit: `5da1c20a265c527375c932a9aa29241b9d4eac0b`; Run #116 / `45156874912` — `verify migrations` و`api-lint` نجحا، بينما `backend` كان لا يزال قيد التنفيذ عند آخر قراءة.
 - Checkpoint لاحق: `fb727a2281b3c68c01bfd59c739ed0cb2af98de7`; Run #135 / `45158132139` — `api-lint` نجح و`verify migrations` كان قيد التشغيل وقت الفحص. تلاه تحديثان لسجلي المهام.
@@ -39,3 +39,10 @@
 - [PR #31](https://github.com/mosalah00x-source/classic-store-New/pull/31)
 - [PR #31 prior Head Run #115](https://github.com/mosalah00x-source/classic-store-New/actions/runs/45155049507)
 - [PR #31 audit-start Head Run #116](https://github.com/mosalah00x-source/classic-store-New/actions/runs/45156874912)
+
+## Issue #36 — سلوك حجم الصفحة في showcase (FE-022)
+
+- Issue: [#36](https://github.com/mosalah00x-source/classic-store-New/issues/36) — مفتوح، بدون PR.
+- الوصف: `getProducts` يفرض `size: 10` عند `API_MOCK_SCENARIO=showcase` دون التحقق من `isCatalogMockEnabled`.
+- الحالة: التحقق مبني على قراءة الكود فقط؛ التحقق على API حقيقي لم يُنفَّذ بعد. ليست مشكلة أمنية.
+- الحل المقترح يحتاج PR مستقل على `FrontendApp`، ولا يُدمج ضمن ENV-01.

@@ -283,3 +283,43 @@ At comparison time the canonical records included the expanded evidence sections
 
 - Canonical task records: [PR-22.md](./PR-22.md) and [PR-23.md](./PR-23.md), each updated with the observed order, rationale, graph evidence and limitations.
 - No Visual QA status or PO approval status was changed by this chronology correction.
+
+
+## 2026-11-29 — Documentation branch decision, DOC-03 close-out record and Issue #36 registration
+
+### Decision
+- `docs/project-reference` is the canonical documentation branch. `BackendApp` is the backend code branch; its copies of documentation are treated as stale where they conflict. No branch deleted; no Git history rewritten.
+
+### Observations on docs/project-reference (zip snapshot; live GitHub not re-read by the assistant)
+- REGISTER DOC-005 (DOC-03) reads `Planned` on this branch. The earlier `In review` observation came from the BackendApp copy; both are preserved here, and this entry supersedes the `Planned` row for DOC-005.
+- `DOC-03-close-pr31.md` is absent on this branch. Its record is created as `PR-33-DOC-03.md` following the naming convention.
+- `tasks/README.md` named `BackendApp` as the documentation PR target, which contradicted the canonical-branch statement. The paragraph now records the PR base as an open operational decision.
+- OPS-007 (ENV-01) and FE-011 (F8) were `Planned` and `[UNV]` in the register and open-items, while PR #34 and PR #35 are reported as open Draft PRs [USER]. Updated to `In review`, which reflects open-PR state only; no completion is claimed.
+- Issue #36 had no register row. Added as FE-022 (no PR; real-API verification not executed).
+- `tech-debt.md` and `PR-31-DOC-01.md` still record PR #31 as Open/Draft. PR #31 is reported merged [USER]; these records are not changed until the PR #31 Merge SHA, merged actor and Timeline event are recorded. DOC-001 to DOC-004 remain `In review` until then.
+
+### Corrections applied
+- DOC-005 (DOC-03) set to `Merged` on PR #33, Merge SHA `96749df9a844d7ca4d9fbe49abc74085ebbeb9ce` [USER], Merge-SHA CI Run `45182414145` [USER]. PO approval and Visual QA remain Pending. Not Done.
+- Run #197 is a Head-SHA run and is not used as merge-CI evidence.
+
+### Open items
+- Documentation PR base (`BackendApp` or `docs/project-reference`): PO decision required, since current backend CI checks target `BackendApp`.
+- PR #31 Merge SHA, merged actor and Timeline evidence are required before DOC-001 to DOC-004 and `PR-31-DOC-01.md` can move to `Merged`.
+- Issue #36 real-API verification not executed.
+- The live GitHub facts above were supplied by the user and must be re-read from GitHub before this change is merged.
+
+
+## 2026-11-29 — Correction: PR #31 merge evidence recorded
+
+- Previous entry (same date) stated PR #31 merge evidence was still required. User-supplied evidence is now recorded: PR #31 Merge SHA `67dbd343185742c30ecb5d65eca939bd0efb9d68`, merged actor `mosalah00x-source`, Timeline event 37003224078, Merge-SHA CI Run #186 / `45169011839` [USER].
+- DOC-001 to DOC-004 and `PR-31-DOC-01.md` set to `Merged` on that basis. Not Done. PO approval Pending; Visual QA unchanged.
+- Merge-SHA CI result for Run #186 is recorded as "to confirm on GitHub"; not asserted as success.
+- Earlier observations (PR #31 Open/Draft in REGISTER rules and PR-31-DOC-01.md) are preserved above and superseded by this correction.
+
+
+## 2026-11-29 — Correction: documentation PR base and Visual QA status
+
+- The earlier statement that the documentation PR base was an open operational decision is superseded. PO decision: documentation PRs target `docs/project-reference`.
+- CI coverage for that base is a separate gate before merge. CI-01 was not changed in this correction.
+- DOC-005 Visual QA changed from `Not required` to `Pending` in REGISTER, to match the PO and Visual QA gates.
+- `tech-debt.md` sentence describing PR #31 records as unchanged until evidence is recorded was removed, since the evidence is now recorded.

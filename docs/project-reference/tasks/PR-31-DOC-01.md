@@ -3,7 +3,7 @@
 - **Legacy ID:** DOC-01
 - **Title:** Project reference documentation and completion audit
 - **Domain:** Documentation
-- **Status:** In review
+- **Status:** Merged (not Done)
 - **Repository:** mosalah00x-source/classic-store-New
 - **Docs branch:** docs/project-reference
 
@@ -15,13 +15,13 @@
 | Task branch / base | `docs/project-reference` / `BackendApp` |
 | Head SHA | [LIVE PLACEHOLDER — intentionally not persisted in this self-referential record; read current PR #31 metadata] |
 
-| Merge SHA | [NOT MERGED — no Merge SHA exists yet] |
-| Merged by / method | [NOT MERGED — DOC-03 will record the Timeline actor and merge strategy after merge] |
-| State | Open, Draft; not merged (read live metadata at review time) |
+| Merge SHA | `67dbd343185742c30ecb5d65eca939bd0efb9d68` [USER] |
+| Merge-SHA CI | Run #186 / [45169011839](https://github.com/mosalah00x-source/classic-store-New/actions/runs/45169011839) — success on exact Merge SHA; checked on GitHub (2026-11-30) |
+| State | Merged (see RECONCILIATION-LOG 2026-11-29) |
 | Head CI | [LIVE PLACEHOLDER — record only the exact-current-Head run after the final PR #31 commit] |
 
-| Merge-SHA CI | [NOT APPLICABLE UNTIL MERGE — DOC-03 will record it] |
-| PO approval | Not approved; PR must remain Draft |
+
+| PO approval | Pending — not granted |
 
 ## Goal and scope
 

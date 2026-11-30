@@ -17,10 +17,10 @@
 - [السجل الرئيسي حسب المجالات](./tasks/REGISTER.md)
 - [سجل المطابقة مع GitHub](./tasks/RECONCILIATION-LOG.md)
 - [Epic الإدارة ADM-0..ADM-8](./tasks/ADM-EPIC.md)
-- [تقرير المشروع V5 — الحالة الحالية](../reports/CLASSICSTORE_PROJECT_SUMMARY_AND_IMPLEMENTATION_REPORT_V5.md)
+- [تقرير المشروع V5 — لقطة تاريخية (23 نوفمبر)](../reports/CLASSICSTORE_PROJECT_SUMMARY_AND_IMPLEMENTATION_REPORT_V5.md) — الحالة الحية في `tasks/REGISTER.md`
 
 ## ترتيب القراءة
-1. ابدأ بتقرير V5 للحالة الحالية.
+1. ابدأ بـ `tasks/REGISTER.md` للحالة الحالية، وتقرير V5 لقطة تاريخية.
 2. راجع REGISTER حسب المجال، ثم ملف المهمة لكل PR/مهمة بدأت.
 3. راجع RECONCILIATION-LOG لمعرفة آخر مقارنة بين الوثيقة وGitHub والتصحيحات.
 4. اقرأ ADMIN-0 للقرارات والجرد وBacklog الإدارة ADM-0 إلى ADM-8.

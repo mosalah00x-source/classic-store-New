@@ -11,7 +11,7 @@
 
 `docs/tasks/` is a compatibility-only path. Its README and PR-22…PR-30 files are short redirects to the canonical records; they must not contain independently maintained task status or evidence. V4/V5 reports remain historical snapshots, not status sources.
 
-The documentation PR targets `BackendApp` because the project-reference docs are maintained there and the backend workflow checks are configured for documentation changes targeting that base. Frontend implementation PRs target `FrontendApp`; backend/database PRs target `BackendApp`.
+Canonical records live on `docs/project-reference`. Documentation PRs target `docs/project-reference` (PO decision, 2026-11-29). CI coverage for that base is a separate gate: a documentation PR must not be merged until CI-01 covers it or a documented exception is approved. Changing CI is out of scope for documentation PRs. Frontend implementation PRs target `FrontendApp`; backend/database PRs target `BackendApp`.
 
 ## Folder structure and canonical files
 
@@ -24,7 +24,7 @@ The documentation PR targets `BackendApp` because the project-reference docs are
 - [PR-32.md](./PR-32.md) — merged CI-01 workflow path-filter fix.
 - [ADM-EPIC.md](./ADM-EPIC.md) — cross-domain ADM-0 through ADM-8 roadmap.
 - [DOC-002-tasks-system.md](./DOC-002-tasks-system.md) — DOC-02 task-system implementation and compliance matrix.
-- DOC-03 — planned post-merge close-out of PR #31; its task record will be created in the small follow-up documentation PR after #31 merges.
+- [PR-33-DOC-03.md](./PR-33-DOC-03.md) — DOC-03 close-out of PR #31 (DOC-005 in REGISTER): Merged; PO approval and Visual QA still Pending.
 
 ## Naming convention
 

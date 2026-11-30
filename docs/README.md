@@ -2,7 +2,7 @@
 
 **Repository:** mosalah00x-source/classic-store-New  
 **Canonical documentation branch:** docs/project-reference  
-**Current report:** V5 is the current project snapshot; V2–V4 remain historical.
+**Current status source:** `project-reference/tasks/REGISTER.md`. V5 is a historical snapshot dated 2026-11-23, not a live status source; V2–V4 remain historical.
 
 ## Project reference and governance
 - [ADMIN-0 — admin inventory, design and PO decisions](project-reference/ADMIN-0.md)
@@ -12,7 +12,7 @@
 - [Technical debt / CI-01](project-reference/tech-debt.md)
 
 ## Project status and task system
-- [V5 — current project status](reports/CLASSICSTORE_PROJECT_SUMMARY_AND_IMPLEMENTATION_REPORT_V5.md)
+- [V5 — historical snapshot, 23 November](reports/CLASSICSTORE_PROJECT_SUMMARY_AND_IMPLEMENTATION_REPORT_V5.md)
 - [Task system README](project-reference/tasks/README.md)
 - [Cross-domain task register](project-reference/tasks/REGISTER.md)
 - [Reconciliation log](project-reference/tasks/RECONCILIATION-LOG.md)
