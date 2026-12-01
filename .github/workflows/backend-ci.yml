@@ -80,6 +80,8 @@ jobs:
           admin_permissions="$(psql_docker "SELECT count(*) FROM store.role_permissions WHERE role='ADMIN'")"
           editor_permissions="$(psql_docker "SELECT count(*) FROM store.role_permissions WHERE role='EDITOR'")"
           other_role_permissions="$(psql_docker "SELECT count(*) FROM store.role_permissions WHERE role NOT IN ('ADMIN','EDITOR')")"
+          editor_forbidden_permissions="$(psql_docker "SELECT count(*) FROM store.role_permissions WHERE role='EDITOR' AND permission_code IN ('PRODUCT_ARCHIVE','USER_MANAGE','AUDIT_READ','SETTINGS_WRITE')")"
+          admin_missing_permissions="$(psql_docker "SELECT count(*) FROM store.permissions p WHERE NOT EXISTS (SELECT 1 FROM store.role_permissions rp WHERE rp.role='ADMIN' AND rp.permission_code=p.permission_code)")"
           actor_user_nullable="$(psql_docker "SELECT is_nullable FROM information_schema.columns WHERE table_schema='store' AND table_name='audit_events' AND column_name='actor_user_id'")"
           actor_ip_nullable="$(psql_docker "SELECT is_nullable FROM information_schema.columns WHERE table_schema='store' AND table_name='audit_events' AND column_name='actor_ip'")"
           actor_fk_rule="$(psql_docker "SELECT c.confdeltype FROM pg_constraint c WHERE c.conrelid='store.audit_events'::regclass AND c.contype='f' AND c.conname='audit_events_actor_user_id_fkey'")"
@@ -87,11 +89,13 @@ jobs:
           secret_columns="$(psql_docker "SELECT count(*) FROM information_schema.columns WHERE table_schema='store' AND table_name='audit_events' AND column_name ~* '(password|token|secret)'")"
           test "$applied" = "9"
           test "$tables" = "35"
-          test "$columns" = "266"
+          test "$columns" = "268"
           test "$permissions" = "10"
           test "$admin_permissions" = "10"
           test "$editor_permissions" = "6"
           test "$other_role_permissions" = "0"
+          test "$editor_forbidden_permissions" = "0"
+          test "$admin_missing_permissions" = "0"
           test "$actor_user_nullable" = "YES"
           test "$actor_ip_nullable" = "YES"
           test "$actor_fk_rule" = "a"
@@ -100,7 +104,7 @@ jobs:
           test "$citext_schema" = "store"
           test "$citext_equal" = "t"
           test "$editor_role" = "1"
-      - name: Verify V1-V7 to V8 upgrade on PostgreSQL 16
+      - name: Verify V1-V8 to V9 upgrade on PostgreSQL 16
         shell: bash
         run: |
           psql_upgrade() {
