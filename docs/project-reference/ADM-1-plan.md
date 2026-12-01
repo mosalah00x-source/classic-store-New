@@ -450,3 +450,52 @@ Invoke-RestMethod http://localhost:8080/actuator/health
 5. لا يبدأ ADM-1 implementation إلا بموافقة مكتوبة صريحة على الخطة.
 6. لا merge لأي مرحلة لاحقة دون مراجعة PO الموثقة.
 
+
+## 13. موافقة PO التنفيذية — PR الأول V8 / EDITOR (نص حرفي)
+
+النص التالي هو موافقة PO كما وردت، محفوظ حرفيًا. وهي تُجيز تنفيذ PR واحد فقط وفق القيود الواردة أدناه؛ ولا تجيز تحويله إلى Ready أو دمجه أو تنفيذ PR لاحق.
+
+```text
+موافقة تنفيذية من PO: ADM-1 — PR الأول (V8 / EDITOR)
+
+1. النطاق المسموح
+أوافق على تنفيذ PR واحد فقط يضيف قيمة EDITOR إلى store.user_role عبر V8، بالقرارات المعتمدة في ADM-1-plan.md (commit 9849ef34dc1056e16202a2ec401b1a62230f6ebe).
+
+2. الفرع والـ PR
+- الفرع من BackendApp، باسم backend/adm-1-v8-editor-role.
+- PR إلى BackendApp، يُفتح Draft.
+- لا تعديل مباشر على BackendApp، ولا rebase ولا force-push.
+
+3. الملفات المسموحة فقط
+- مصدر جديد مستقل لـ V8 (المسار يحدده التنفيذ ويذكره في الـ PR).
+- backend/scripts/generate-migrations.py (توسيعه ليستوعب المصدر الإضافي).
+- backend/db-source.lock (إضافة V8 فقط).
+- ملف V8__add_editor_role.sql الناتج عن الـ generator.
+- .github/workflows/backend-ci.yml (عدّ migrations والتحقق منه فقط).
+- ملفات الاختبار الخاصة بالـ migration.
+
+4. الممنوع
+- أي تعديل في مصدر V1–V7 أو ملفاتها أو hashes الخاصة بها.
+- أي seed أو mapping أو استخدام لـ EDITOR في أي statement.
+- Permission mapping، Audit Log، Controllers، SecurityConfig، BFF، UI، رفع صور، أو أي تغيير في Frontend.
+- أي تغيير في default التسجيل (CUSTOMER).
+
+5. شروط القبول
+- clean database: V1 حتى V8 تنجح على postgres:16 مع redgate/flyway:10.20.1.
+- upgrade: قاعدة عليها V1–V7 ثم V8 تنجح.
+- rerun Flyway لا يكرر ولا يفسد.
+- diff الـ lock يُظهر أن hashes V1–V7 لم تتغير.
+- generate-migrations.py --check ينجح.
+- backend-ci بكل بواباته ناجح على Head SHA الجديد (Run ID + تطابق الـ SHA).
+- لا down-migration لـ V8 (قرار مسجل).
+
+6. شروط التوقف
+- إن اتضح أن التنفيذ يتطلب تغيير مصدر V1–V7 أو hashes الخاصة بها: توقف ولا تكمل، وأبلغني.
+- إن احتجت ملفًا خارج القائمة المسموحة: توقف واسأل.
+
+7. ما لا تشمله الموافقة
+لا تحويل إلى Ready، ولا دمج، ولا موافقة على أي PR تالٍ. كل واحد منهم يحتاج إذنًا منفصلًا مني.
+
+8. التسليم
+بعد فتح الـ PR (Draft): أرسل لي Head SHA، قائمة الملفات، Run ID للـ CI، ونتيجة اختبارَي clean وupgrade. سجّل الجلسة حسب R-01.
+```
