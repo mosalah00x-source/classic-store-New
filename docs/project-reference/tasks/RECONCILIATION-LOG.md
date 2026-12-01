@@ -400,11 +400,11 @@ At comparison time the canonical records included the expanded evidence sections
 
 - PR #35 remains Open/Draft, base FrontendApp, branch frontend/f8-safe-api-json.
 - New exact Head SHA: 1ce965d4f5c930a8972352507da527fa7dc5864a.
-- frontend-ci Run #136 / https://github.com/mosalah00x-source/classic-store-New/actions/runs/46635231254 is associated with PR #35 and reports the exact same head_sha. At the last check the workflow/job was still in_progress; no gate is recorded as passed yet. Run #133 belongs to the prior SHA and is not evidence for this commit.
+- frontend-ci Run #136 / https://github.com/mosalah00x-source/classic-store-New/actions/runs/46635231254 is associated with PR #35 and reports the exact same head_sha. Run #136 completed with conclusion success. Job frontend and Install, Lint, Typecheck, Unit tests and Production build all completed/success. Run #133 belongs to the prior SHA and is not evidence for this commit.
 
 ### Remaining / next step
 
-- Wait for Run #136 to finish; verify Install, Lint, Typecheck, Unit tests, Production build and exact SHA before reporting readiness.
-- PO then pulls the branch and manually checks localhost:3000/ar: homepage and one product detail must load without “تعذر تحميل”.
+- Exact-Head Run #136 is verified success across all five required gates on the exact SHA.
+- PO must now pull the branch and manually check localhost:3000/ar: homepage and one product detail must load without “تعذر تحميل”.
 - Keep PR #35 Draft. Do not mark Ready or merge until the PO reports the manual smoke test result and explicitly authorizes the transition/merge.
 - PR #34 exact Merge-SHA push CI remains [UNV], independent of this work.
