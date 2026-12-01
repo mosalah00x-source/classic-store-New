@@ -660,3 +660,33 @@ The PO provided the following explicit executive authorization for one implement
 ### Remaining / next step
 
 - Inspect Run #200's verify-migrations job and confirm generator check, clean V1–V8, V1–V7 → V8 upgrade, and Flyway rerun. Resolve any failure only within the approved five-file scope and rerun CI against the new exact Head SHA. Keep PR #38 Draft pending PO review.
+
+
+## 2026-12-01 — PR #38 exact-Head CI passed; DB-008 moved to In review
+
+### Exact-Head CI [GH]
+
+- PR #38 remains Open/Draft, base `BackendApp`, Head SHA `9f0927025bc999ab7f8ea445da947174e45c72fd`.
+- backend-ci Run #200 / [46649124579](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46649124579) completed with conclusion `success`; GitHub reports `head_sha` exactly matches `9f0927025bc999ab7f8ea445da947174e45c72fd`.
+- All three jobs passed: `api-lint`, `verify migrations`, and `backend`.
+- `generate-migrations.py --check` passed. The hash-tamper self-test passed for both V1 and V8.
+- Clean DB on PostgreSQL 16.16 / Flyway 10.20.1: all 8 migrations applied; EDITOR enum and 8-migration history checks passed; Flyway rerun reported schema up to date.
+- Upgrade DB: Flyway `-target=7` applied exactly 7 migrations to v7; the subsequent migrate applied exactly 1 migration to v8; EDITOR was absent before V8 and present afterward; Flyway rerun reported schema up to date.
+- Backend `./mvnw -B verify`: BUILD SUCCESS; 38 tests, 0 failures, 0 errors, 0 skipped.
+
+### Register and PR description [GH]
+
+- Updated the PR #38 description from pending to exact-Head validation success, including Run #200 and clean/upgrade outcomes.
+- Updated `REGISTER.md`: DB-008 is now `In review` with PR #38 and exact-Head CI evidence. BE-008 is `In progress`; its wider auth/permissions/Audit Log scope is not complete, and permission mapping/Audit Log remain separate work.
+- Updated `STATE.md` with the verified Head SHA, Run #200, both DB test outcomes, and the next PO review gate.
+
+### Status / approval boundary
+
+- PR #38 remains Draft. No Ready transition, merge, or subsequent PR was performed or authorized.
+- No changes were made to `BackendApp` or `FrontendApp`; all implementation commits remain on `backend/adm-1-v8-editor-role`.
+
+### Remaining / next step
+
+- Await PO review and separate explicit authorization before marking PR #38 Ready or merging. Do not infer either approval from the implementation authorization or successful CI.
+- PR #34 / OPS-007 exact Merge-SHA CI remains [UNV] for `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`; it remains an independent evidence item.
+- Archived-category visibility remains open before ADM-4; pending storefront Visual QA remains open.
