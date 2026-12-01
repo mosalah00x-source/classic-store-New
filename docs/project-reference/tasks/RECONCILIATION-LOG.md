@@ -632,3 +632,31 @@ The PO provided the following explicit executive authorization for one implement
 ### Remaining / next step
 
 - Start the authorized branch from `BackendApp`; inspect the current generator/lock/CI and determine a separate immutable V8 source path. Implement only the approved files. Verify clean and upgrade tests, especially V1–V7 → V8. Open exactly one Draft PR and report Head SHA, file list, CI Run ID, and both DB test results.
+
+
+## 2026-12-01 — ADM-1 V8 implementation PR #38 opened (Draft); CI queued
+
+### Implementation and scope [GH]
+
+- Created branch `backend/adm-1-v8-editor-role` directly from `BackendApp` at base SHA `96749df9a844d7ca4d9fbe49abc74085ebbeb9ce`; no base-branch changes, rebase, or force-push.
+- Opened [PR #38](https://github.com/mosalah00x-source/classic-store-New/pull/38), title: `feat(backend): add EDITOR role in V8 migration`. It is Open/Draft, base `BackendApp`, Head SHA `9f0927025bc999ab7f8ea445da947174e45c72fd`.
+- Chosen V8 source path (disclosed in PR): `backend/db/reference/Classic_Store_V8.sql`, pinned at source commit `ba3169f71dcf72924b3772221f2c4bcb18d1d76c`, SHA-256 `2ec6fe1a86a9b997b6828af3df0fee2200c1c5f318a1c93a922980eb64057d51`.
+- V8 adds only `ALTER TYPE store.user_role ADD VALUE IF NOT EXISTS 'EDITOR';`; generated migration is `V8__add_editor_role.sql`. No down-migration, seed, mapping, or use of EDITOR follows the enum addition.
+- Exactly five files changed, all on the PO allowlist: `.github/workflows/backend-ci.yml`, `backend/db-source.lock`, `backend/db/reference/Classic_Store_V8.sql`, `backend/scripts/generate-migrations.py`, and `backend/src/main/resources/db/migration/V8__add_editor_role.sql`.
+- Compared each V1–V7 migration Git blob SHA between `BackendApp` and the PR branch; all seven are identical. The generator now hard-checks the seven legacy migration hashes.
+
+### CI status [GH]
+
+- backend-ci Run #200 / [46649124579](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46649124579) is associated with the exact Head SHA `9f0927025bc999ab7f8ea445da947174e45c72fd`, PR event, branch `backend/adm-1-v8-editor-role`; last observed status: `queued`.
+- CI now includes clean V1–V8 application and a separate upgrade database: apply V1–V7 with Flyway `-target=7`, then V8, verify enum/migration history, and rerun Flyway. Both use PostgreSQL 16 and Flyway 10.20.1.
+- Clean/upgrade execution results and all CI gates remain pending. Do not report success until Run #200 completes successfully on the exact Head SHA and logs verify both database paths.
+
+### Status / approval boundary
+
+- PR #38 remains Draft. The PO authorization permits this one PR only; no Ready transition, merge, or subsequent PR is authorized.
+- `REGISTER.md` was not changed because no task status/evidence field has been accepted as complete; ADM-1 remains in progress/review, not Done.
+- No changes were made to `FrontendApp` or `BackendApp`.
+
+### Remaining / next step
+
+- Inspect Run #200's verify-migrations job and confirm generator check, clean V1–V8, V1–V7 → V8 upgrade, and Flyway rerun. Resolve any failure only within the approved five-file scope and rerun CI against the new exact Head SHA. Keep PR #38 Draft pending PO review.
