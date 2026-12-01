@@ -12,6 +12,8 @@
 - PR #34 ENV-01: code inspection confirms `API_BASE_URL` is the base prefix and catalog paths `/products` and `/categories` are appended by the frontend. Example value changed to `https://example.invalid` in commit `9ffedc0aa93b6d2a15b2272762437d3459bb2970`.
 - PR #34 merged to `FrontendApp` at 2026-12-01 11:04:22 UTC; Merge SHA `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`. The PO subsequently confirmed authorship and approval in chat; this is recorded as post-merge confirmation, not pre-merge approval.
 - PR #34 Head `9ffedc0aa93b6d2a15b2272762437d3459bb2970` passed frontend-ci Run #134 / `46461273868`; Install, Lint, Typecheck, Unit tests and Production build all completed successfully on that exact Head SHA.
+- PR #35 (FE-011) review checkpoint: open/Draft, base `FrontendApp`, Head SHA `812b3fc8d8b6da7cd4352c295d8cdcb8801dc1b0`; exact-Head lookup returned frontend-ci Run #133 / `45170837047`, job `frontend` success with all five required steps successful.
+- PR #35 has a scope mismatch against FE-011's current register definition (“empty JSON in catalog-api.ts”): the diff also changes `product-detail-api.ts`, network-failure classification and missing-API_BASE_URL error classification. `CatalogClient.tsx` pagination parsing appears catalog-related. Await PO scope decision; no PR changes made.
 - Exact Merge-SHA push CI for `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1` remains [UNV]. The available workflow lookup returned no PR-triggered run and does not expose push runs; no success/failure is inferred.
 - PR #33 (DOC-03, post-merge close-out of PR #31) merged; Merge SHA `96749df9a844d7ca4d9fbe49abc74085ebbeb9ce`, CI Run `45182414145` success on that SHA.
 - `docs/project-reference` remains the canonical docs branch; docs PRs target it.
@@ -24,8 +26,8 @@
 
 ## Waiting on PO
 - No Ready/merge action remains for PR #34: GitHub already reports it merged. The PO's confirmation in this session is post-merge confirmation.
-- Exact Merge-SHA push CI evidence for PR #34 is still required before its close-out is complete.
-- PR #35: review and subsequent merge decision after #34 close-out.
+- Exact Merge-SHA push CI evidence for PR #34 is still required before its close-out is complete; this does not block PR #35.
+- PR #35: PO decision on whether FE-011 stays limited to empty JSON in `catalog-api.ts` or is explicitly expanded to Product Detail/network failures. PR remains Draft; no Ready/merge action.
 - Written approval before any ADM-1 implementation.
 - Visual QA and an approval comment per merged PR (FE-001 to FE-009, DOC-001 to DOC-005 are Merged, none is Done).
 
