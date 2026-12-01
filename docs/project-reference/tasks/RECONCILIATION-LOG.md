@@ -408,3 +408,26 @@ At comparison time the canonical records included the expanded evidence sections
 - PO must now pull the branch and manually check localhost:3000/ar: homepage and one product detail must load without “تعذر تحميل”.
 - Keep PR #35 Draft. Do not mark Ready or merge until the PO reports the manual smoke test result and explicitly authorizes the transition/merge.
 - PR #34 exact Merge-SHA push CI remains [UNV], independent of this work.
+
+
+## 2026-12-01 — PR #35 FE-011 merge and exact Merge-SHA CI
+
+### Verified GitHub facts [GH]
+
+- PR #35 is Closed/Merged into `FrontendApp`; [PR #35](https://github.com/mosalah00x-source/classic-store-New/pull/35). Merged at **2026-12-01 11:40:02 UTC**.
+- Head SHA: `1ce965d4f5c930a8972352507da527fa7dc5864a`.
+- Exact Merge SHA: `9eb13ba5d137725bd0684de718433e4ffd2f067f`.
+- Exact Merge-SHA push CI: frontend-ci Run #137 / [46638643365](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46638643365). GitHub reports event `push`, branch `FrontendApp`, and `head_sha` exactly equals the Merge SHA. Run completed with conclusion `success`.
+- Job `frontend` completed successfully; Install, Lint, Typecheck, Unit tests and Production build all completed successfully (5/5).
+
+### PO manual smoke test evidence [USER]
+
+- PO supplied output from the same local clone used for manual verification: `git log -1 --format=%H` returned `1ce965d4f5c930a8972352507da527fa7dc5864a`, exactly matching the PR #35 Head SHA.
+- PO reported homepage `/ar` and a product detail page passed manual smoke testing on that exact Head.
+
+### Status and remaining work
+
+- FE-011 status changed from `In review` to `Merged`; Merge SHA and exact Merge-SHA Run #137 recorded in REGISTER. It is **not Done**; Visual QA/acceptance closure remains pending.
+- PR #35 merge and CI close-out are verified. No application code or PR state was changed in this reconciliation session.
+- PR #34 / OPS-007 exact Merge-SHA push CI remains [UNV] for Merge SHA `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`.
+- Next: verify #34 exact Merge-SHA CI; review ADM-1 plan (no implementation without written PO approval); close pending Visual QA evidence for Mega Menu, homepage Dark mode and 390×844 mobile.
