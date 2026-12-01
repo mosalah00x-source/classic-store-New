@@ -489,3 +489,24 @@ At comparison time the canonical records included the expanded evidence sections
 - Visual QA remains pending for Mega Menu, homepage Dark mode and mobile 390×844; defer to the planned single evidence session.
 - Next exact action: obtain PO answers to the four review questions; revise the plan only if separately authorized. No implementation or PR until explicit written approval of the final plan.
 
+
+
+## 2026-12-01 — ADM-1 decisions received; documentation diffs prepared
+
+### PO decisions [USER]
+- Keep the technical Backend role `ADMIN`; add `EDITOR` only. The UI label for `ADMIN` is “مدير / manager”; the UI label for `EDITOR` is “محرر / editor”.
+- First ADM-1 PR is limited to migration-pipeline extension and V8 addition of `EDITOR`. Preserve V1–V7 hashes/content exactly; update immutable source, generator, lock and CI count checks; test clean V1–V8 and V1–V7-to-V8 upgrade on the project's PostgreSQL 16 / Flyway 10.20.1 stack. Do not use the new enum value before the adding transaction commits. Permission mapping and audit log are a separate PR.
+- Category archive requires explicit confirmation; products are neither deleted nor detached, and remain visible in the full catalog. A parent category with active children cannot be archived; archive children first.
+- ADM-7 order administration is blocked until Cart, Checkout and order creation foundations are complete.
+
+### Proposed documentation changes [NOT YET UPLOADED]
+- Prepared edits to `docs/project-reference/ADM-1-plan.md` (current blob `a78f924614faca42eb89befb2c0c7e2d70e0b2f7`) and `docs/project-reference/tasks/ADM-EPIC.md` (current blob `b51e1c8383ca760d541a7751bdc8ed6f6e860786`).
+- Proposed changes align the first PR, PostgreSQL migration tests/enum transaction constraint, role display mapping, `/admin` same-app constraint, category archive semantics, and ADM-7 dependency.
+- Per PO instruction, neither target file has been uploaded or committed. The exact diffs are presented to PO for review first.
+- No code, migration, OpenAPI, PR, task status or PR state was changed. REGISTER remains unchanged.
+
+### Remaining / next step
+- Wait for PO approval/corrections to the displayed documentation diffs. Upload only the two approved files, then re-fetch and verify their live content and commit SHAs.
+- Implementation remains unauthorized and requires a separate explicit written PO approval of the final plan.
+- PR #34 / OPS-007 exact Merge-SHA push CI remains [UNV] for `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`; it does not block this review.
+- Visual QA remains pending for Mega Menu, homepage Dark mode and mobile 390×844.
