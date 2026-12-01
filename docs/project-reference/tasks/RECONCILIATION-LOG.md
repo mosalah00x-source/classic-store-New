@@ -379,3 +379,32 @@ At comparison time the canonical records included the expanded evidence sections
 - Two acceptance conditions remain open: (1) preferably add an automated showcase mock regression test that explicitly uses `API_BASE_URL=https://example.invalid` for the catalog path and confirms no network fetch; (2) cover valid error JSON/message preservation or correct the PR claim.
 - After any code/description change, re-read the new exact Head SHA and verify all five frontend CI gates on that SHA. PR #35 stays Draft; no merge.
 - PR #34 exact Merge-SHA CI remains [UNV] and independent of PR #35.
+
+
+## 2026-12-01 — PR #35 messageAr tests added; exact-Head CI pending
+
+### PO authorization [USER]
+
+- PO explicitly approved adding two tests directly to frontend/f8-safe-api-json: Catalog and Product Detail valid non-OK JSON responses must preserve the API-provided messageAr.
+- Scope restriction: test files only; stop and ask if production code is needed. No PR state change or merge.
+
+### Change made [GH]
+
+- Updated only frontend/tests/api-response.test.ts (previous blob 2b3c49d7841a8e2b9bff9c14abcc01b030def5e7).
+- Added a valid HTTP 422 JSON error payload with a distinctive Arabic messageAr.
+- Catalog assertion verifies CatalogRequestError, status 422, error.message equals apiErrorPayload.messageAr, and error.payload.messageAr equals apiErrorPayload.messageAr.
+- Product Detail assertion verifies the same conditions for ProductDetailRequestError.
+- Commit: 1ce965d4f5c930a8972352507da527fa7dc5864a (test(frontend): preserve API error messages in JSON responses). No production source files changed.
+
+### Exact-Head CI [GH]
+
+- PR #35 remains Open/Draft, base FrontendApp, branch frontend/f8-safe-api-json.
+- New exact Head SHA: 1ce965d4f5c930a8972352507da527fa7dc5864a.
+- frontend-ci Run #136 / https://github.com/mosalah00x-source/classic-store-New/actions/runs/46635231254 is associated with PR #35 and reports the exact same head_sha. At the last check the workflow/job was still in_progress; no gate is recorded as passed yet. Run #133 belongs to the prior SHA and is not evidence for this commit.
+
+### Remaining / next step
+
+- Wait for Run #136 to finish; verify Install, Lint, Typecheck, Unit tests, Production build and exact SHA before reporting readiness.
+- PO then pulls the branch and manually checks localhost:3000/ar: homepage and one product detail must load without “تعذر تحميل”.
+- Keep PR #35 Draft. Do not mark Ready or merge until the PO reports the manual smoke test result and explicitly authorizes the transition/merge.
+- PR #34 exact Merge-SHA push CI remains [UNV], independent of this work.
