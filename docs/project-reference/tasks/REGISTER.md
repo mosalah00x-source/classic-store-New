@@ -2,11 +2,11 @@
 
 **Repository:** mosalah00x-source/classic-store-New  
 **Canonical documentation branch:** docs/project-reference  
-**Last live reconciliation:** 2026-11-23
+**Last live reconciliation:** 2026-12-01
 
 ## Status and field rules
 
-Only these statuses are permitted: Planned, In progress, In review, Merged, Done, Blocked, Deferred, Cancelled. In review means an open PR. Merged means GitHub confirms merge but at least one Done gate is still open. Visual QA is Not required, Pending, Passed or Failed. Unknown evidence stays [UNV].
+Only these statuses are permitted: Planned, In progress, In review, Merged, Done, Blocked, Deferred, Cancelled, Closed. Closed means the PO has explicitly closed a decision/review item without requesting implementation; it is not equivalent to Done. In review means an open PR. Merged means GitHub confirms merge but at least one Done gate is still open. Visual QA is Not required, Pending, Passed or Failed. Unknown evidence stays [UNV].
 
 ## Frontend (FE)
 
@@ -32,7 +32,7 @@ Only these statuses are permitted: Planned, In progress, In review, Merged, Done
 | FE-018 | F9 | Customer account pages | Planned | — | — | — | Pending | — | T-07/API readiness | Planned; no task file yet | 2026-11-23 |
 | FE-019 | Search | Storefront search | Planned | — | — | — | Pending | — | API contract | Planned; no task file yet | 2026-11-23 |
 | FE-020 | Fonts | Local fonts instead of remote Google Fonts | Planned | — | — | — | Pending | — | Font assets/licensing | Planned; no task file yet | 2026-11-23 |
-| FE-021 | Home categories | Review 8/9 category discrepancy and card-image background | Planned | — | — | — | Pending | — | Prototype/source HTML | Planned; no task file yet | 2026-11-23 |
+| FE-021 | Home categories | Keep 8 homepage category cards as an intentional deviation from the 5-card prototype; no code change | Closed | — | — | — | Not required | [USER] PO decision in 2026-12-01 session | Live comparison: prototype 5; app 8; showcase categories differ | Decision-only; no implementation | 2026-12-01 |
 
 ## Backend (BE)
 
