@@ -177,38 +177,66 @@ def generate() -> tuple[dict[str, str], str, dict[str, str]]:
     v7_note = note_match.group(0)
 
     migrations: dict[str, str] = {}
-    for index, name in enumerate(NAMES):
+    for index, name in enumerate(LEGACY_NAMES):
         content = (
-            "CREATE SCHEMA IF NOT EXISTS store;\n\n" if index == 0 else ""
-        ) + blocks[index] + "\n"
+            "CREATE SCHEMA IF NOT EXISTS store;\\n\\n" if index == 0 else ""
+        ) + blocks[index] + "\\n"
         if index == 6:
-            content += "\n" + v7_note + "\n"
+            content += "\\n" + v7_note + "\\n"
         if assigned[index]:
-            content += "\n" + "\n".join(assigned[index]) + "\n"
-        if re.search(r"(?im)^\s*(BEGIN|COMMIT);\s*$", content):
+            content += "\\n" + "\\n".join(assigned[index]) + "\\n"
+        if re.search(r"(?im)^\\s*(BEGIN|COMMIT);\\s*$", content):
             raise ValueError(f"Transaction wrapper leaked into {name}")
         migrations[name] = content
 
-    if not migrations[NAMES[0]].startswith(
-        "CREATE SCHEMA IF NOT EXISTS store;\n\nCREATE EXTENSION IF NOT EXISTS pgcrypto;"
+    if not migrations[LEGACY_NAMES[0]].startswith(
+        "CREATE SCHEMA IF NOT EXISTS store;\\n\\nCREATE EXTENSION IF NOT EXISTS pgcrypto;"
     ):
         raise ValueError("V1 must start with schema, then extensions, before objects")
+
+    v8_source_bytes = load_pinned_source(V8_SOURCE_COMMIT, V8_SOURCE_PATH)
+    v8_source_hash = sha256(v8_source_bytes)
+    if v8_source_hash != EXPECTED_V8_SOURCE_SHA256:
+        raise ValueError(
+            "Pinned V8 source SHA-256 mismatch: "
+            f"expected {EXPECTED_V8_SOURCE_SHA256}, got {v8_source_hash}"
+        )
+    v8_source = v8_source_bytes.decode("utf-8")
+    v8_blocks = [match.strip() for match in BLOCK_RE.findall(v8_source)]
+    if len(v8_blocks) != 1:
+        raise ValueError(f"Expected exactly 1 V8 BEGIN/COMMIT block, found {len(v8_blocks)}")
+    if v8_blocks[0] != "ALTER TYPE store.user_role ADD VALUE IF NOT EXISTS 'EDITOR';":
+        raise ValueError("V8 source must contain only the approved EDITOR enum addition")
+    outside_v8 = BLOCK_RE.sub("", v8_source)
+    outside_v8 = re.sub(r"(?m)^\\s*--.*$", "", outside_v8)
+    if outside_v8.strip():
+        raise ValueError("Unexpected SQL outside the V8 transaction block")
+    migrations[V8_NAME] = v8_blocks[0] + "\\n"
 
     hashes = {
         name: sha256(content.encode("utf-8"))
         for name, content in migrations.items()
     }
+    for name, expected_hash in EXPECTED_LEGACY_HASHES.items():
+        if hashes[name] != expected_hash:
+            raise ValueError(
+                f"Immutable V1-V7 migration hash changed for {name}: "
+                f"{hashes[name]} != {expected_hash}"
+            )
     lock_lines = [
         "schema_version: 1",
         f"source_repo: {SOURCE_REPO}",
         f"source_commit: {SOURCE_COMMIT}",
         f"source_path: {SOURCE_PATH}",
         f"source_sha256: {source_hash}",
-        "migration_count: 7",
+        f"v8_source_commit: {V8_SOURCE_COMMIT}",
+        f"v8_source_path: {V8_SOURCE_PATH}",
+        f"v8_source_sha256: {v8_source_hash}",
+        "migration_count: 8",
         "migrations:",
         *[f"  {name}: {hashes[name]}" for name in NAMES],
     ]
-    lock = "\n".join(lock_lines) + "\n"
+    lock = "\\n".join(lock_lines) + "\\n"
     return migrations, lock, hashes
 
 def verify_hashes(migrations: dict[str, str], expected: dict[str, str]) -> None:
