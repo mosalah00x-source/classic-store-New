@@ -880,3 +880,18 @@ The PO provided the following explicit executive authorization for one implement
 - **Remaining:** verify generator --check, V1–V8 immutable hashes, clean V1..V9, upgrade V1..V8 to V9, Flyway rerun, explicit audit guard failures, and all CI jobs.
 - **Waiting:** PR workflow evidence.
 - **Next:** inspect backend-ci run for exact Head SHA `61133910eb547e4e046498f0b4f157874b4c77e2`; keep PR Draft and do not merge.
+
+
+## 2026-12-01 — PR #39 generator lock correction
+
+- Run #202 (46657301211) and Run #203 (46657501580) both failed at `generate-migrations.py --check` before PostgreSQL migration tests.
+- Run #203's added lock diff identified the exact V9 generated migration SHA256 as `ffafc365d1f10ed2c5aca7d1c0bde9bb35b75c9251c3804f6071c89d6e80762d`; the lock had incorrectly contained a manually calculated value `b8f22f4e...`.
+- Corrected only `backend/db-source.lock` V9 migration hash; source SHA and V1–V8 entries remain unchanged.
+- Current PR Head SHA: `fc7913e78534bd27927f67b9417cf7e7d3b6af66`.
+- Run #204: `46657722135`, pull_request event, exact current Head SHA; status in_progress at handoff [UNV]. api-lint passed; verify migrations was still initializing PostgreSQL. No CI success claim.
+
+### R-01 handoff
+- **Done:** corrected the lock to the generator-reported hash and kept PR #39 Draft.
+- **Remaining:** Run #204 generator check, hash self-test, clean/upgrade, rerun, username check, audit guard tests, backend job.
+- **Waiting:** Run #204 completion.
+- **Next:** inspect Run #204 on exact Head SHA `fc7913e78534bd27927f67b9417cf7e7d3b6af66`; make only allowlisted fixes if a new failure appears.
