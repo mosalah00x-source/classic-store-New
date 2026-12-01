@@ -17,10 +17,13 @@ SOURCE_REPO = "mosalah00x-source/classic-store-New"
 SOURCE_COMMIT = "0c6e9f1ad9614aba87e2a91b5e7f5f3c72b4ee85"
 SOURCE_PATH = "db/reference/Classic_Store_Consolidated_V1-V7.sql"
 EXPECTED_SOURCE_SHA256 = "a5c265bf2cda1c457dbe989994ef4314d3ff932472e65dbf190934dea0664ff8"
+V8_SOURCE_COMMIT = "ba3169f71dcf72924b3772221f2c4bcb18d1d76c"
+V8_SOURCE_PATH = "backend/db/reference/Classic_Store_V8.sql"
+EXPECTED_V8_SOURCE_SHA256 = "2ec6fe1a86a9b997b6828af3df0fee2200c1c5f318a1c93a922980eb64057d51"
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION_DIR = ROOT / "backend/src/main/resources/db/migration"
 LOCK_PATH = ROOT / "backend/db-source.lock"
-NAMES = [
+LEGACY_NAMES = [
     "V1__baseline_types_identity.sql",
     "V2__catalog.sql",
     "V3__inventory.sql",
@@ -29,6 +32,17 @@ NAMES = [
     "V6__functions_allocation.sql",
     "V7__integrity_and_reservation_hardening.sql",
 ]
+V8_NAME = "V8__add_editor_role.sql"
+NAMES = [*LEGACY_NAMES, V8_NAME]
+EXPECTED_LEGACY_HASHES = {
+    "V1__baseline_types_identity.sql": "8dcde370f5fa7801549755865985e930434100834054bf81fba3cfb060450575",
+    "V2__catalog.sql": "08ff2e99ee95e2acd4e581c0cbc1d36507854a72862b54500085ceba7a4f10e8",
+    "V3__inventory.sql": "85610db6958286210fd354dadbe1f0a896cd0c07c6c035364688b25a2f70bca1",
+    "V4__cart_orders_reservations.sql": "973f4c36bb561dc5b38f2f6efb7179bf05359ea648a20de2f8fca985c27ce331",
+    "V5__payments_shipping_returns_outbox.sql": "127aa6dec788c2b987784c70df7f79a514d68173f071dd3fc81be886a8b1823e",
+    "V6__functions_allocation.sql": "102ff0bb7d704dc49b659f706b09b4bd09b5ce589962d20295e0c9ec79f57433",
+    "V7__integrity_and_reservation_hardening.sql": "ac5fd8eb0dd11f5f4893af3bb35a0ea49af770f3ebb956ef53d3132c737e1be8",
+}
 BLOCK_RE = re.compile(r"(?:^|\n)BEGIN;\s*(.*?)\s*COMMIT;", re.DOTALL)
 V7_NOTE_RE = re.compile(
     r"/\* -------------------------------------------------------------------------\n"
@@ -38,8 +52,8 @@ V7_NOTE_RE = re.compile(
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
-def load_pinned_source() -> bytes:
-    spec = f"{SOURCE_COMMIT}:{SOURCE_PATH}"
+def load_pinned_source(commit: str = SOURCE_COMMIT, path: str = SOURCE_PATH) -> bytes:
+    spec = f"{commit}:{path}"
     result = subprocess.run(
         ["git", "show", spec],
         cwd=ROOT,
