@@ -62,3 +62,18 @@
 - Branch target: `backend/adm-1-v9-permissions-audit-schema` from `BackendApp`.
 - **Current execution state:** documentation authorization recorded. Branch/PR creation and implementation are next; no claim of code completion or CI success.
 - **R-01:** Done — PO authorization recorded and plan updated. Remaining — create branch, implement V9 within exact file allowlist, run tests, open Draft PR. Waiting — no external blocker; do not transition to Ready or merge. Next — create the authorized branch from current BackendApp HEAD and implement V9.
+
+
+## PR #39 — V9 permissions and audit schema [UNV]
+
+- PR: https://github.com/mosalah00x-source/classic-store-New/pull/39
+- Branch: `backend/adm-1-v9-permissions-audit-schema`
+- Base: `BackendApp` at `e761928f34d3419b1b0ccf1dcc6267e00300dba8`.
+- Initial PR Head SHA: `61133910eb547e4e046498f0b4f157874b4c77e2`.
+- PR opened Draft; no Ready or Merge.
+- Changed files (6): backend-ci workflow, db-source.lock, V9 source, migration generator, application.yml, generated V9 migration. All are within the authorized allowlist.
+- V9 source pin: commit `24be4b52bb5888e705f39e45d271c2377890a39f`; source SHA256 `6af7882593da3e41d533842423fd9028a05f9b68902326674f2c926fed01dcc0`.
+- Application DB username: config placeholder `JDBC_USER`, default `postgres`; no separate Flyway user configured. CI Flyway username `postgres`. No passwords/secrets were read or printed. Runtime environment overrides remain unknown.
+- `spring.flyway.group=false` explicitly configured; all CI Flyway invocations set `-group=false`.
+- **Verification status:** CI result not yet confirmed [UNV]. Do not mark implementation complete or request Ready.
+- **R-01:** Done — branch and Draft PR created within scope. Remaining — inspect workflow run, generator output, clean/upgrade/rerun, audit UPDATE/DELETE/TRUNCATE rejection, and exact file allowlist. Waiting — CI evidence. Next — verify backend-ci on exact PR Head SHA, fix only within allowlist if required, keep PR Draft.
