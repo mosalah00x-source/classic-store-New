@@ -554,3 +554,81 @@ At comparison time the canonical records included the expanded evidence sections
 - Prepare a separate written PO authorization for the first V8 implementation PR, with exact branch, allowed/prohibited files, and acceptance/CI gates. Do not begin implementation before that approval.
 - Resolve archived-category visibility before ADM-4.
 - No implementation, SQL migration, PR, or task-status transition occurred in this session.
+
+
+## 2026-12-01 — PO executive authorization recorded for ADM-1 V8 / EDITOR
+
+### PO authorization [USER — verbatim]
+
+The PO provided the following explicit executive authorization for one implementation PR only. The full text is reproduced verbatim in `docs/project-reference/ADM-1-plan.md`, section 13.
+
+```text
+موافقة تنفيذية من PO: ADM-1 — PR الأول (V8 / EDITOR)
+
+1. النطاق المسموح
+أوافق على تنفيذ PR واحد فقط يضيف قيمة EDITOR إلى store.user_role عبر V8، بالقرارات المعتمدة في ADM-1-plan.md (commit 9849ef34dc1056e16202a2ec401b1a62230f6ebe).
+
+2. الفرع والـ PR
+- الفرع من BackendApp، باسم backend/adm-1-v8-editor-role.
+- PR إلى BackendApp، يُفتح Draft.
+- لا تعديل مباشر على BackendApp، ولا rebase ولا force-push.
+
+3. الملفات المسموحة فقط
+- مصدر جديد مستقل لـ V8 (المسار يحدده التنفيذ ويذكره في الـ PR).
+- backend/scripts/generate-migrations.py (توسيعه ليستوعب المصدر الإضافي).
+- backend/db-source.lock (إضافة V8 فقط).
+- ملف V8__add_editor_role.sql الناتج عن الـ generator.
+- .github/workflows/backend-ci.yml (عدّ migrations والتحقق منه فقط).
+- ملفات الاختبار الخاصة بالـ migration.
+
+4. الممنوع
+- أي تعديل في مصدر V1–V7 أو ملفاتها أو hashes الخاصة بها.
+- أي seed أو mapping أو استخدام لـ EDITOR في أي statement.
+- Permission mapping، Audit Log، Controllers، SecurityConfig، BFF، UI، رفع صور، أو أي تغيير في Frontend.
+- أي تغيير في default التسجيل (CUSTOMER).
+
+5. شروط القبول
+- clean database: V1 حتى V8 تنجح على postgres:16 مع redgate/flyway:10.20.1.
+- upgrade: قاعدة عليها V1–V7 ثم V8 تنجح.
+- rerun Flyway لا يكرر ولا يفسد.
+- diff الـ lock يُظهر أن hashes V1–V7 لم تتغير.
+- generate-migrations.py --check ينجح.
+- backend-ci بكل بواباته ناجح على Head SHA الجديد (Run ID + تطابق الـ SHA).
+- لا down-migration لـ V8 (قرار مسجل).
+
+6. شروط التوقف
+- إن اتضح أن التنفيذ يتطلب تغيير مصدر V1–V7 أو hashes الخاصة بها: توقف ولا تكمل، وأبلغني.
+- إن احتجت ملفًا خارج القائمة المسموحة: توقف واسأل.
+
+7. ما لا تشمله الموافقة
+لا تحويل إلى Ready، ولا دمج، ولا موافقة على أي PR تالٍ. كل واحد منهم يحتاج إذنًا منفصلًا مني.
+
+8. التسليم
+بعد فتح الـ PR (Draft): أرسل لي Head SHA، قائمة الملفات، Run ID للـ CI، ونتيجة اختبارَي clean وupgrade. سجّل الجلسة حسب R-01.
+```
+
+### Scope and constraints recorded
+
+- Authorized branch: `backend/adm-1-v8-editor-role`, created from `BackendApp`; one Draft PR targeting `BackendApp` only.
+- The new V8 source path is intentionally not prescribed by the PO; implementation must choose it and disclose it in the PR.
+- Allowed files are limited to the new V8 source, `backend/scripts/generate-migrations.py`, `backend/db-source.lock` (V8 addition only), generated `V8__add_editor_role.sql`, migration-count/source checks only in `.github/workflows/backend-ci.yml`, and migration test files.
+- Existing V1–V7 sources, SQL files, and hashes are immutable. No EDITOR seed/mapping/use, permission mapping, Audit Log, controllers, SecurityConfig, BFF, UI, image upload, frontend changes, or change to public-registration default CUSTOMER.
+- Mandatory validation: clean V1–V8 and upgrade V1–V7 → V8 on PostgreSQL 16 / Flyway 10.20.1; Flyway rerun safety; unchanged V1–V7 lock hashes; generator `--check`; backend CI on exact Head SHA. If current CI does not cover the upgrade path, add that coverage within the allowed migration test files.
+- Stop and ask if preserving V1–V7 sources/hashes is impossible or any file outside the approved list is required.
+- This approval does not authorize Ready, merge, or any subsequent PR.
+
+### Documentation change [GH]
+
+- Recorded the full PO text verbatim in `ADM-1-plan.md` section 13.
+- Updated `STATE.md` to remove the previous “waiting for implementation authorization” blocker and set the next step to the single authorized Draft PR.
+- No backend code, SQL, generator, lock, CI, branch, PR, or task status was changed in this documentation-only session. `REGISTER.md` remains unchanged.
+
+### Blocker / Waiting on
+
+- Implementation may proceed only within the exact authorization above. Ready/merge remains gated on separate PO approval.
+- PR #34 / OPS-007 exact Merge-SHA CI remains [UNV] for `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`.
+- Archived-category visibility remains open before ADM-4; pending Visual QA remains open.
+
+### Remaining / next step
+
+- Start the authorized branch from `BackendApp`; inspect the current generator/lock/CI and determine a separate immutable V8 source path. Implement only the approved files. Verify clean and upgrade tests, especially V1–V7 → V8. Open exactly one Draft PR and report Head SHA, file list, CI Run ID, and both DB test results.
