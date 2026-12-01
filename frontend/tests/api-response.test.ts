@@ -160,3 +160,40 @@ test('catalog API keeps the showcase mock scenario local and unchanged', async (
     assert.equal((await getCategories()).length, 9);
   });
 });
+
+const apiErrorPayload = {
+  code: 'VALIDATION_ERROR',
+  messageAr: 'رسالة الخطأ القادمة من واجهة API',
+  messageEn: 'API supplied error message',
+  traceId: 'trace-test-123',
+  details: {}
+};
+
+const apiErrorResponse = () => new Response(JSON.stringify(apiErrorPayload), {
+  status: 422,
+  headers: { 'Content-Type': 'application/json' }
+});
+
+test('catalog API preserves messageAr from a valid non-OK JSON error response', async () => {
+  await withMockFetch(async () => apiErrorResponse(), async () => {
+    await assert.rejects(
+      getProducts(),
+      (error: unknown) => error instanceof CatalogRequestError
+        && error.status === 422
+        && error.message === apiErrorPayload.messageAr
+        && error.payload?.messageAr === apiErrorPayload.messageAr
+    );
+  });
+});
+
+test('product detail API preserves messageAr from a valid non-OK JSON error response', async () => {
+  await withMockFetch(async () => apiErrorResponse(), async () => {
+    await assert.rejects(
+      getProductDetail('product-1', { API_BASE_URL: 'https://api.example.invalid', API_MOCKING: 'false', NODE_ENV: 'test' }),
+      (error: unknown) => error instanceof ProductDetailRequestError
+        && error.status === 422
+        && error.message === apiErrorPayload.messageAr
+        && error.payload?.messageAr === apiErrorPayload.messageAr
+    );
+  });
+});
