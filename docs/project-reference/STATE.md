@@ -3,6 +3,7 @@
 **Repository:** mosalah00x-source/classic-store-New
 **Branch:** docs/project-reference (canonical documentation branch; documentation-only updates are committed directly without a PR)
 **Last updated:** 2026-12-01
+**Task status snapshot:** DB-008 = `Merged` (not Done); BE-008 = `In progress`. `tasks/REGISTER.md` is the canonical task-status table.
 **Basis:** live GitHub review on 2026-12-01. PR #38 is merged to `BackendApp` at exact Merge SHA `e761928f34d3419b1b0ccf1dcc6267e00300dba8` (13:06:45 UTC); merge commit has two parents and pinned V8 source commit `ba3169f71dcf72924b3772221f2c4bcb18d1d76c` is an ancestor of the merge. Backend CI push Run #201 / [46652940802](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46652940802) targets that exact Merge SHA and was still `in_progress` at the last live check [UNV]. Do not delete `backend/adm-1-v8-editor-role` until Run #201 succeeds and `generate-migrations.py --check` is verified in its logs.
 
 > This file is the single entry point for every session. Read it first, then `tasks/REGISTER.md`, then the latest entry in `tasks/RECONCILIATION-LOG.md`. Do not duplicate REGISTER content here. Follow [WORKING-RULES.md](./WORKING-RULES.md), Rule R-01, for every unfinished-task handoff.
