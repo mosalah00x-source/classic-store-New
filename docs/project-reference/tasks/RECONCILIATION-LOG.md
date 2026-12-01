@@ -431,3 +431,25 @@ At comparison time the canonical records included the expanded evidence sections
 - PR #35 merge and CI close-out are verified. No application code or PR state was changed in this reconciliation session.
 - PR #34 / OPS-007 exact Merge-SHA push CI remains [UNV] for Merge SHA `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`.
 - Next: verify #34 exact Merge-SHA CI; review ADM-1 plan (no implementation without written PO approval); close pending Visual QA evidence for Mega Menu, homepage Dark mode and 390×844 mobile.
+
+
+## 2026-12-01 — Adopt canonical WORKING-RULES
+
+### PO authorization [USER]
+
+- PO explicitly authorized publishing the reviewed working-rules document directly to `docs/project-reference/WORKING-RULES.md`, using the agreed documentation-only exception. No PR was required.
+- The Done policy remains strict; no generic PO-comment shortcut was introduced.
+- The published rules include the R-01 handoff requirements, branch/PR boundaries, direct documentation exception, five frontend CI gates, strict Visual QA/Done criteria, stable file/variable references instead of line numbers, approved local mock environment, external `[UNV]` items that do not automatically block the next task, manual-test SHA evidence, PR-description synchronization, and Arabic RTL Claude.ai instruction.
+
+### Change made [GH]
+
+- Replaced the previous short R-01-only file with the approved canonical rules and concise Claude.ai operating summary.
+- Verified prototype token sources against `docs/ui-reference/css/base.css` and `docs/ui-reference/css/pages.css`; verified matching application color tokens, `frontend/.env.example`, and `frontend/src/lib/catalog-api.ts` at FrontendApp commit `9eb13ba5d137725bd0684de718433e4ffd2f067f`.
+- Commit updating WORKING-RULES: `354972b63218727f47ada501b5b0d8e5b616d05c`.
+- Commit updating STATE: `1edf731c021ee994774da3467d28ca34a321d493`.
+- REGISTER was not changed because no task status or task evidence changed.
+
+### Remaining / next step
+
+- PR #34 / OPS-007 exact Merge-SHA push CI remains `[UNV]` for `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`. It is recorded as an open external-evidence item in STATE and does not by itself block starting the next task.
+- Next: continue with the next PO-approved task; review ADM-1 plan and obtain written PO approval before any implementation. Keep pending Visual QA items open until actual evidence is supplied.
