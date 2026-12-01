@@ -778,3 +778,28 @@ The PO provided the following explicit executive authorization for one implement
 - After those checks pass, tell the PO branch deletion is safe; then prepare a design-only plan for the separate permissions and Audit Log PR. No implementation is authorized by that planning step.
 - DB-008 remains `Merged`, not `Done`; BE-008 remains `In progress`.
 
+
+
+## 2026-12-01 — PR #38 Merge-SHA Run #201 verified successful
+
+### Exact Merge-SHA CI [GH]
+
+- Queried backend-ci Run #201 / [46652940802](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46652940802). GitHub reports event `push`, branch `BackendApp`, exact `head_sha` `e761928f34d3419b1b0ccf1dcc6267e00300dba8`, status `completed`, conclusion `success`.
+- All three jobs completed successfully: `verify migrations`, `api-lint`, and `backend`.
+- Fetched the full `verify migrations` job log. `python backend/scripts/generate-migrations.py --check` passed and printed: `Verified pinned V1-V7 and V8 sources and all 8 migration SHA-256 values.`
+- The hash-tamper self-test passed for both `V1__baseline_types_identity.sql` and `V8__add_editor_role.sql`.
+- Clean database: Flyway 10.20.1 successfully validated and applied all 8 migrations on PostgreSQL 16 through v8. The invariant query confirmed EDITOR exists and migration history is correct. Flyway rerun reported schema up to date.
+- Upgrade database: Flyway `-target=7` applied V1–V7 to v7; EDITOR was absent before V8. The next migration applied exactly V8 to v8; EDITOR was present afterward. Flyway rerun reported schema up to date.
+- The backend job completed success on the same exact Merge SHA.
+
+### Register / branch-retention decision
+
+- Updated `REGISTER.md`: DB-008 remains `Merged` (not Done), with exact Merge-SHA Run #201 success; BE-008 remains `In progress`.
+- The exact Merge-SHA CI and generator-check branch-retention gates in `WORKING-RULES.md` are satisfied. It is now safe for the PO to delete `backend/adm-1-v8-editor-role`; the assistant has not deleted the branch.
+- Updated `STATE.md` with the verified run, log evidence, safe-to-delete status, and next action.
+
+### Remaining / next step
+
+- PO may delete the PR branch.
+- Prepare the previously requested design-only plan for the separate permissions and Audit Log PR: proposed permission-mapping and audit tables, risks (including append-only enforcement and ADMIN/EDITOR boundaries), EDITOR use only after V8, and explicit PO decisions needed before any implementation authorization. Do not implement or create a PR without separate written PO authorization.
+- DB-008 remains `Merged`, not `Done`; BE-008 remains `In progress`.
