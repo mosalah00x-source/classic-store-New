@@ -259,7 +259,7 @@ def write_outputs(migrations: dict[str, str], lock: str) -> None:
 def check_outputs(migrations: dict[str, str], lock: str) -> None:
     actual_names = sorted(path.name for path in MIGRATION_DIR.glob("V*.sql"))
     if actual_names != sorted(NAMES):
-        raise ValueError(f"Expected exactly 7 migration files; found {actual_names}")
+        raise ValueError(f"Expected exactly {len(NAMES)} migration files; found {actual_names}")
     for name, expected in migrations.items():
         path = MIGRATION_DIR / name
         actual = path.read_text(encoding="utf-8")
@@ -267,20 +267,21 @@ def check_outputs(migrations: dict[str, str], lock: str) -> None:
             raise ValueError(f"Generated migration differs from pinned source: {path}")
     if not LOCK_PATH.exists() or LOCK_PATH.read_text(encoding="utf-8") != lock:
         raise ValueError("backend/db-source.lock does not match regenerated source and migration hashes")
-    print("Verified pinned source and all 7 migration SHA-256 values.")
+    print("Verified pinned V1-V7 and V8 sources and all 8 migration SHA-256 values.")
 
 def run_self_test(migrations: dict[str, str], hashes: dict[str, str]) -> None:
-    tampered = dict(migrations)
-    first = NAMES[0]
-    tampered[first] = tampered[first].replace(
-        "CREATE SCHEMA", "CREATE XCHEMA", 1
-    )
-    try:
-        verify_hashes(tampered, hashes)
-    except ValueError:
-        print("Tamper self-test passed: a one-character source change is rejected.")
-        return
-    raise AssertionError("Tamper self-test failed: modified migration was accepted")
+    for name, old, new in (
+        (LEGACY_NAMES[0], "CREATE SCHEMA", "CREATE XCHEMA"),
+        (V8_NAME, "EDITOR", "EDIT0R"),
+    ):
+        tampered = dict(migrations)
+        tampered[name] = tampered[name].replace(old, new, 1)
+        try:
+            verify_hashes(tampered, hashes)
+        except ValueError:
+            print(f"Tamper self-test passed for {name}: modified content is rejected.")
+        else:
+            raise AssertionError(f"Tamper self-test failed for {name}: modified migration was accepted")
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -293,7 +294,7 @@ def main() -> int:
             check_outputs(migrations, lock)
         else:
             write_outputs(migrations, lock)
-            print("Generated 7 Flyway migrations and backend/db-source.lock.")
+            print("Generated 8 Flyway migrations and backend/db-source.lock.")
         if args.self_test:
             run_self_test(migrations, hashes)
     except (OSError, subprocess.CalledProcessError, UnicodeError, ValueError) as error:
