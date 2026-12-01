@@ -690,3 +690,26 @@ The PO provided the following explicit executive authorization for one implement
 - Await PO review and separate explicit authorization before marking PR #38 Ready or merging. Do not infer either approval from the implementation authorization or successful CI.
 - PR #34 / OPS-007 exact Merge-SHA CI remains [UNV] for `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`; it remains an independent evidence item.
 - Archived-category visibility remains open before ADM-4; pending storefront Visual QA remains open.
+
+
+## 2026-12-01 — PR #34 / OPS-007 exact Merge-SHA CI verified
+
+### Exact push-run evidence [GH]
+
+- Queried GitHub Actions workflow runs for exact `head_sha=d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1` and `event=push`.
+- Found frontend-ci Run #135 / [46632869665](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46632869665).
+- GitHub reports event `push`, branch `FrontendApp`, exact `head_sha` `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`, status `completed`, conclusion `success`.
+- The `frontend` job completed success; Install dependencies, Lint, Typecheck, Unit tests, and Production build all completed success (5/5).
+- This is exact Merge-SHA push evidence, separate from PR #34 Head Run #134.
+
+### Documentation reconciliation [GH]
+
+- Updated `REGISTER.md` OPS-007 CI field to record exact Merge-SHA Run #135 success; OPS-007 remains `Merged`, not Done.
+- Updated `STATE.md` to close the prior [UNV] evidence item and record the exact run URL/SHA.
+- No application code, branch, PR, or task status change occurred.
+
+### Remaining / next step
+
+- PR #34 / OPS-007 Merge-SHA CI evidence gap is closed. OPS-007 remains Merged, not Done, unless its other Done gates are met.
+- Await PO review of PR #38; it remains Draft despite successful exact-Head Run #200. Ready/merge require separate PO approval.
+- Archived-category visibility remains open before ADM-4; pending storefront Visual QA remains open.
