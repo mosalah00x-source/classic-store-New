@@ -1,13 +1,14 @@
 # STATE — Classic Store
 
 **Repository:** mosalah00x-source/classic-store-New
-**Branch:** docs/project-reference (canonical documentation branch; documentation PRs target it)
+**Branch:** docs/project-reference (canonical documentation branch; documentation-only updates are committed directly without a PR)
 **Last updated:** 2026-12-01
-**Basis:** live GitHub verification on 2026-12-01; PR #34 merge metadata and PR #35 exact-Head CI Run #136 and exact Merge-SHA push CI Run #137 checked. PR #34 exact Merge-SHA push CI remains unverified.
+**Basis:** live GitHub verification on 2026-12-01; canonical working rules adopted in commit `354972b63218727f47ada501b5b0d8e5b616d05c`. PR #34 exact Merge-SHA push CI remains [UNV].
 
 > This file is the single entry point for every session. Read it first, then `tasks/REGISTER.md`, then the latest entry in `tasks/RECONCILIATION-LOG.md`. Do not duplicate REGISTER content here. Follow [WORKING-RULES.md](./WORKING-RULES.md), Rule R-01, for every unfinished-task handoff.
 
 ## Last completed step
+- Adopted the approved canonical working rules directly on `docs/project-reference` (documentation-only exception; no PR). Commit: `354972b63218727f47ada501b5b0d8e5b616d05c`; [view WORKING-RULES.md](https://github.com/mosalah00x-source/classic-store-New/blob/docs/project-reference/docs/project-reference/WORKING-RULES.md).
 - PR #35 (FE-011 / F8) merged into `FrontendApp` on 2026-12-01 at 11:40:02 UTC. Head SHA: `1ce965d4f5c930a8972352507da527fa7dc5864a`; Merge SHA: `9eb13ba5d137725bd0684de718433e4ffd2f067f`. GitHub confirms merge: [PR #35](https://github.com/mosalah00x-source/classic-store-New/pull/35).
 - Exact Merge-SHA push CI: frontend-ci Run #137 / [46638643365](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46638643365), event `push`, head_sha exactly matches Merge SHA; completed success. Job `frontend`: Install, Lint, Typecheck, Unit tests and Production build all succeeded (5/5).
 - PO confirmed manual smoke test was performed from clone `classic-store-New03`; `git log -1 --format=%H` returned exact PR #35 Head SHA `1ce965d4f5c930a8972352507da527fa7dc5864a`. Homepage `/ar` and one product detail page passed per PO report.
@@ -28,7 +29,7 @@
 4. After PR #34 Merge-SHA CI is verified, update OPS-007 and complete its close-out.
 
 ## Waiting on PO
-- Exact Merge-SHA push CI evidence for PR #34 remains required before OPS-007 close-out; this does not block merged PR #35.
+- PR #34 / OPS-007 exact Merge-SHA push CI remains `[UNV]` for `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`. This external evidence item remains open but does not by itself block starting the next task; revisit when the run becomes visible or the PO reprioritizes.
 - Written PO approval is required before ADM-1 implementation.
 - Visual QA remains open for the pending storefront states/screens; FE-011 is Merged, not Done, until its applicable QA/acceptance gates are closed.
 
