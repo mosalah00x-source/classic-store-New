@@ -544,6 +544,11 @@ At comparison time the canonical records included the expanded evidence sections
 - ADM-7 now explicitly depends on BE-001, BE-002, BE-003 and FE-017.
 - Updated `STATE.md` with the completed documentation step and remaining PO gates. `REGISTER.md` remains unchanged.
 
+### Blocker / Waiting on [PO]
+
+- Waiting for separate written PO authorization of the first V8 implementation PR. The documentation approval does not authorize implementation.
+- Archived-category visibility remains an open PO decision and blocks ADM-4, not the current documentation close-out.
+
 ### Remaining / next step
 
 - Prepare a separate written PO authorization for the first V8 implementation PR, with exact branch, allowed/prohibited files, and acceptance/CI gates. Do not begin implementation before that approval.
