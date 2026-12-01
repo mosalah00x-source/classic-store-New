@@ -230,12 +230,12 @@ def generate() -> tuple[dict[str, str], str, dict[str, str]]:
     if len(v9_blocks) != 1:
         raise ValueError(f"Expected exactly 1 V9 BEGIN/COMMIT block, found {len(v9_blocks)}")
     outside_v9 = BLOCK_RE.sub("", v9_source)
-    outside_v9 = re.sub(r"(?m)^\\s*--.*$", "", outside_v9)
+    outside_v9 = re.sub(r"(?m)^\s*--.*$", "", outside_v9)
     if outside_v9.strip():
         raise ValueError("Unexpected SQL outside the V9 transaction block")
     if "'EDITOR'" not in v9_blocks[0] or "CREATE TABLE store.permissions" not in v9_blocks[0]:
         raise ValueError("V9 source must contain the approved EDITOR role mapping and permissions schema")
-    migrations[V9_NAME] = v9_blocks[0] + "\\n"
+    migrations[V9_NAME] = v9_blocks[0] + "\n"
 
     hashes = {
         name: sha256(content.encode("utf-8"))
