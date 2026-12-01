@@ -934,3 +934,20 @@ The PO provided the following explicit executive authorization for one implement
 - **Remaining:** PO review of PR #39 and decision whether to mark Ready; after any eventual merge, verify exact Merge-SHA push CI and generator check.
 - **Waiting:** PO review; no assistant authorization to Ready or Merge.
 - **Next:** PO reviews [PR #39](https://github.com/mosalah00x-source/classic-store-New/pull/39). Keep PR Draft until PO explicitly changes its state.
+
+
+## 2026-12-01 — PR #39 pre-Ready source inspection (R-01)
+
+- Inspected the actual V9 source, generated V9 migration, `db-source.lock`, generator, workflow, application.yml, and changed-file list on exact Head SHA `fc7913e78534bd27927f67b9417cf7e7d3b6af66`.
+- V9 generated SQL exactly matches the pinned source transaction after removing BEGIN/COMMIT wrappers and appending the generator newline.
+- Lock correction compare from `1c61197562939717bc542b797f071e5d70eb899b` to `fc7913e78534bd27927f67b9417cf7e7d3b6af66`: one commit, one file, one line added/one deleted — only V9 migration hash changed. V1–V8 lock entries equal BackendApp.
+- PR has exactly six changed files: `.github/workflows/backend-ci.yml`, `backend/db-source.lock`, `backend/db/reference/Classic_Store_V9.sql`, `backend/scripts/generate-migrations.py`, `backend/src/main/resources/application.yml`, `backend/src/main/resources/db/migration/V9__permissions_and_audit_schema.sql`. These match the authorized list; no separate test file was added, guard tests are in backend-ci workflow.
+- Audit guard CI test inserts one row, checks custom error text `audit_events is append-only` for UPDATE/DELETE/TRUNCATE, then verifies the row remains. The test does not assert SQLSTATE; the trigger raises SQLSTATE `55000`.
+- Runtime datasource default and Flyway CI both use `postgres`; local/CI superuser means triggers do not provide tamper-proof protection against a privileged owner. Added explicit pre-deployment requirement for a separate least-privilege runtime DB user with no UPDATE/DELETE/TRUNCATE on audit_events, and a corresponding permission test.
+- Run #204 remains successful on the exact Head SHA; PR #39 remains Open/Draft. No PR state or code change was made during this review.
+
+### R-01 handoff
+- **Done:** four requested source-level checks answered; least-privilege deployment prerequisite added to ADM-1 plan.
+- **Remaining:** PO review and explicit Ready authorization. Before any deployment, implement and test a dedicated least-privilege application DB user.
+- **Waiting:** PO decision. PR #39 remains Draft.
+- **Next:** review findings below; no Ready or Merge action by assistant.
