@@ -49,3 +49,16 @@
 - Never record CI success without verifying the exact SHA.
 - Never mark Done until the Done gates are met.
 - At session end update this file, `REGISTER.md` (only if a task status changed) and add one entry to `RECONCILIATION-LOG.md`.
+
+
+## V9 PO authorization and execution handoff — 2026-12-01
+
+- PO approved the four required corrections and granted scoped executive authorization for exactly one V9 schema-only PR.
+- Canonical authorization text is recorded verbatim in `ADM-1-plan.md` §12; plan commit `0b89738c0afe11b5b3dd7232f9d69cfb2eb53332`, plan Blob SHA `b0c2ada148d44d80a79b6fc80358f7e6b93b416a`.
+- V9 scope: permissions, role_permissions, ADMIN/EDITOR seed, audit_events, UPDATE/DELETE/TRUNCATE guards. Application enforcement and event integration remain deferred to ADM-2.
+- Required corrections: nullable actor_user_id with no FK or NO ACTION only; nullable actor_ip; explicit Flyway group=false; read-only app DB username discovery from repository configuration, record username only, never expose secrets; no secret-specific audit columns and no secrets in test fixtures.
+- EDITOR matrix is option C and immutable after V9 merge; changes later require a new migration (e.g. V10). CATEGORY_ARCHIVE and image permissions remain open with no seed.
+- Authorization permits implementation and one Draft PR only. No Ready, merge, or scope expansion.
+- Branch target: `backend/adm-1-v9-permissions-audit-schema` from `BackendApp`.
+- **Current execution state:** documentation authorization recorded. Branch/PR creation and implementation are next; no claim of code completion or CI success.
+- **R-01:** Done — PO authorization recorded and plan updated. Remaining — create branch, implement V9 within exact file allowlist, run tests, open Draft PR. Waiting — no external blocker; do not transition to Ready or merge. Next — create the authorized branch from current BackendApp HEAD and implement V9.
