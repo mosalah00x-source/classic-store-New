@@ -17,10 +17,13 @@ SOURCE_REPO = "mosalah00x-source/classic-store-New"
 SOURCE_COMMIT = "0c6e9f1ad9614aba87e2a91b5e7f5f3c72b4ee85"
 SOURCE_PATH = "db/reference/Classic_Store_Consolidated_V1-V7.sql"
 EXPECTED_SOURCE_SHA256 = "a5c265bf2cda1c457dbe989994ef4314d3ff932472e65dbf190934dea0664ff8"
+V8_SOURCE_COMMIT = "ba3169f71dcf72924b3772221f2c4bcb18d1d76c"
+V8_SOURCE_PATH = "backend/db/reference/Classic_Store_V8.sql"
+EXPECTED_V8_SOURCE_SHA256 = "2ec6fe1a86a9b997b6828af3df0fee2200c1c5f318a1c93a922980eb64057d51"
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION_DIR = ROOT / "backend/src/main/resources/db/migration"
 LOCK_PATH = ROOT / "backend/db-source.lock"
-NAMES = [
+LEGACY_NAMES = [
     "V1__baseline_types_identity.sql",
     "V2__catalog.sql",
     "V3__inventory.sql",
@@ -29,6 +32,17 @@ NAMES = [
     "V6__functions_allocation.sql",
     "V7__integrity_and_reservation_hardening.sql",
 ]
+V8_NAME = "V8__add_editor_role.sql"
+NAMES = [*LEGACY_NAMES, V8_NAME]
+EXPECTED_LEGACY_HASHES = {
+    "V1__baseline_types_identity.sql": "8dcde370f5fa7801549755865985e930434100834054bf81fba3cfb060450575",
+    "V2__catalog.sql": "08ff2e99ee95e2acd4e581c0cbc1d36507854a72862b54500085ceba7a4f10e8",
+    "V3__inventory.sql": "85610db6958286210fd354dadbe1f0a896cd0c07c6c035364688b25a2f70bca1",
+    "V4__cart_orders_reservations.sql": "973f4c36bb561dc5b38f2f6efb7179bf05359ea648a20de2f8fca985c27ce331",
+    "V5__payments_shipping_returns_outbox.sql": "127aa6dec788c2b987784c70df7f79a514d68173f071dd3fc81be886a8b1823e",
+    "V6__functions_allocation.sql": "102ff0bb7d704dc49b659f706b09b4bd09b5ce589962d20295e0c9ec79f57433",
+    "V7__integrity_and_reservation_hardening.sql": "ac5fd8eb0dd11f5f4893af3bb35a0ea49af770f3ebb956ef53d3132c737e1be8",
+}
 BLOCK_RE = re.compile(r"(?:^|\n)BEGIN;\s*(.*?)\s*COMMIT;", re.DOTALL)
 V7_NOTE_RE = re.compile(
     r"/\* -------------------------------------------------------------------------\n"
@@ -38,8 +52,8 @@ V7_NOTE_RE = re.compile(
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
-def load_pinned_source() -> bytes:
-    spec = f"{SOURCE_COMMIT}:{SOURCE_PATH}"
+def load_pinned_source(commit: str = SOURCE_COMMIT, path: str = SOURCE_PATH) -> bytes:
+    spec = f"{commit}:{path}"
     result = subprocess.run(
         ["git", "show", spec],
         cwd=ROOT,
@@ -163,7 +177,7 @@ def generate() -> tuple[dict[str, str], str, dict[str, str]]:
     v7_note = note_match.group(0)
 
     migrations: dict[str, str] = {}
-    for index, name in enumerate(NAMES):
+    for index, name in enumerate(LEGACY_NAMES):
         content = (
             "CREATE SCHEMA IF NOT EXISTS store;\n\n" if index == 0 else ""
         ) + blocks[index] + "\n"
@@ -175,22 +189,50 @@ def generate() -> tuple[dict[str, str], str, dict[str, str]]:
             raise ValueError(f"Transaction wrapper leaked into {name}")
         migrations[name] = content
 
-    if not migrations[NAMES[0]].startswith(
+    if not migrations[LEGACY_NAMES[0]].startswith(
         "CREATE SCHEMA IF NOT EXISTS store;\n\nCREATE EXTENSION IF NOT EXISTS pgcrypto;"
     ):
         raise ValueError("V1 must start with schema, then extensions, before objects")
+
+    v8_source_bytes = load_pinned_source(V8_SOURCE_COMMIT, V8_SOURCE_PATH)
+    v8_source_hash = sha256(v8_source_bytes)
+    if v8_source_hash != EXPECTED_V8_SOURCE_SHA256:
+        raise ValueError(
+            "Pinned V8 source SHA-256 mismatch: "
+            f"expected {EXPECTED_V8_SOURCE_SHA256}, got {v8_source_hash}"
+        )
+    v8_source = v8_source_bytes.decode("utf-8")
+    v8_blocks = [match.strip() for match in BLOCK_RE.findall(v8_source)]
+    if len(v8_blocks) != 1:
+        raise ValueError(f"Expected exactly 1 V8 BEGIN/COMMIT block, found {len(v8_blocks)}")
+    if v8_blocks[0] != "ALTER TYPE store.user_role ADD VALUE IF NOT EXISTS 'EDITOR';":
+        raise ValueError("V8 source must contain only the approved EDITOR enum addition")
+    outside_v8 = BLOCK_RE.sub("", v8_source)
+    outside_v8 = re.sub(r"(?m)^\s*--.*$", "", outside_v8)
+    if outside_v8.strip():
+        raise ValueError("Unexpected SQL outside the V8 transaction block")
+    migrations[V8_NAME] = v8_blocks[0] + "\n"
 
     hashes = {
         name: sha256(content.encode("utf-8"))
         for name, content in migrations.items()
     }
+    for name, expected_hash in EXPECTED_LEGACY_HASHES.items():
+        if hashes[name] != expected_hash:
+            raise ValueError(
+                f"Immutable V1-V7 migration hash changed for {name}: "
+                f"{hashes[name]} != {expected_hash}"
+            )
     lock_lines = [
         "schema_version: 1",
         f"source_repo: {SOURCE_REPO}",
         f"source_commit: {SOURCE_COMMIT}",
         f"source_path: {SOURCE_PATH}",
         f"source_sha256: {source_hash}",
-        "migration_count: 7",
+        f"v8_source_commit: {V8_SOURCE_COMMIT}",
+        f"v8_source_path: {V8_SOURCE_PATH}",
+        f"v8_source_sha256: {v8_source_hash}",
+        "migration_count: 8",
         "migrations:",
         *[f"  {name}: {hashes[name]}" for name in NAMES],
     ]
@@ -217,7 +259,7 @@ def write_outputs(migrations: dict[str, str], lock: str) -> None:
 def check_outputs(migrations: dict[str, str], lock: str) -> None:
     actual_names = sorted(path.name for path in MIGRATION_DIR.glob("V*.sql"))
     if actual_names != sorted(NAMES):
-        raise ValueError(f"Expected exactly 7 migration files; found {actual_names}")
+        raise ValueError(f"Expected exactly {len(NAMES)} migration files; found {actual_names}")
     for name, expected in migrations.items():
         path = MIGRATION_DIR / name
         actual = path.read_text(encoding="utf-8")
@@ -225,20 +267,21 @@ def check_outputs(migrations: dict[str, str], lock: str) -> None:
             raise ValueError(f"Generated migration differs from pinned source: {path}")
     if not LOCK_PATH.exists() or LOCK_PATH.read_text(encoding="utf-8") != lock:
         raise ValueError("backend/db-source.lock does not match regenerated source and migration hashes")
-    print("Verified pinned source and all 7 migration SHA-256 values.")
+    print("Verified pinned V1-V7 and V8 sources and all 8 migration SHA-256 values.")
 
 def run_self_test(migrations: dict[str, str], hashes: dict[str, str]) -> None:
-    tampered = dict(migrations)
-    first = NAMES[0]
-    tampered[first] = tampered[first].replace(
-        "CREATE SCHEMA", "CREATE XCHEMA", 1
-    )
-    try:
-        verify_hashes(tampered, hashes)
-    except ValueError:
-        print("Tamper self-test passed: a one-character source change is rejected.")
-        return
-    raise AssertionError("Tamper self-test failed: modified migration was accepted")
+    for name, old, new in (
+        (LEGACY_NAMES[0], "CREATE SCHEMA", "CREATE XCHEMA"),
+        (V8_NAME, "EDITOR", "EDIT0R"),
+    ):
+        tampered = dict(migrations)
+        tampered[name] = tampered[name].replace(old, new, 1)
+        try:
+            verify_hashes(tampered, hashes)
+        except ValueError:
+            print(f"Tamper self-test passed for {name}: modified content is rejected.")
+        else:
+            raise AssertionError(f"Tamper self-test failed for {name}: modified migration was accepted")
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -251,7 +294,7 @@ def main() -> int:
             check_outputs(migrations, lock)
         else:
             write_outputs(migrations, lock)
-            print("Generated 7 Flyway migrations and backend/db-source.lock.")
+            print("Generated 8 Flyway migrations and backend/db-source.lock.")
         if args.self_test:
             run_self_test(migrations, hashes)
     except (OSError, subprocess.CalledProcessError, UnicodeError, ValueError) as error:

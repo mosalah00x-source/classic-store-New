@@ -33,10 +33,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Fetch immutable database source
+      - name: Fetch immutable database sources
         env:
           SOURCE_COMMIT: 0c6e9f1ad9614aba87e2a91b5e7f5f3c72b4ee85
-        run: git fetch --no-tags --depth=1 origin "$SOURCE_COMMIT"
+          V8_SOURCE_COMMIT: ba3169f71dcf72924b3772221f2c4bcb18d1d76c
+        run: |
+          git fetch --no-tags --depth=1 origin "$SOURCE_COMMIT"
+          git fetch --no-tags --depth=1 origin "$V8_SOURCE_COMMIT"
       - name: Verify generated migrations and lock
         run: python backend/scripts/generate-migrations.py --check
       - name: Verify hash tamper detection
@@ -70,11 +73,47 @@ jobs:
           columns="$(psql_docker "SELECT count(*) FROM information_schema.columns WHERE table_schema='store'")"
           citext_schema="$(psql_docker "SELECT n.nspname FROM pg_extension e JOIN pg_namespace n ON n.oid=e.extnamespace WHERE e.extname='citext'")"
           citext_equal="$(psql_docker "SELECT ('Mixed@Example.com'::store.citext OPERATOR(store.=) 'mixed@example.com'::store.citext)")"
-          test "$applied" = "7"
+          editor_role="$(psql_docker "SELECT count(*) FROM pg_enum e JOIN pg_type t ON t.oid=e.enumtypid JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='store' AND t.typname='user_role' AND e.enumlabel='EDITOR'")"
+          test "$applied" = "8"
           test "$tables" = "32"
           test "$columns" = "251"
           test "$citext_schema" = "store"
           test "$citext_equal" = "t"
+          test "$editor_role" = "1"
+      - name: Verify V1-V7 to V8 upgrade on PostgreSQL 16
+        shell: bash
+        run: |
+          psql_upgrade() {
+            docker run --rm --network host -e PGPASSWORD=postgres postgres:16-alpine \
+              psql -h 127.0.0.1 -U postgres -d classic_store_upgrade -v ON_ERROR_STOP=1 -Atqc "$1"
+          }
+          docker run --rm --network host -e PGPASSWORD=postgres postgres:16-alpine \
+            createdb -h 127.0.0.1 -U postgres classic_store_upgrade
+          docker run --rm --network host \
+            -v "$PWD/backend/src/main/resources/db/migration:/flyway/sql:ro" \
+            redgate/flyway:10.20.1 \
+            -url=jdbc:postgresql://127.0.0.1:5432/classic_store_upgrade \
+            -user=postgres -password=postgres -connectRetries=30 -target=7 migrate
+          before="$(psql_upgrade "SELECT count(*) FROM public.flyway_schema_history WHERE success")"
+          editor_before="$(psql_upgrade "SELECT count(*) FROM pg_enum e JOIN pg_type t ON t.oid=e.enumtypid JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='store' AND t.typname='user_role' AND e.enumlabel='EDITOR'")"
+          test "$before" = "7"
+          test "$editor_before" = "0"
+          docker run --rm --network host \
+            -v "$PWD/backend/src/main/resources/db/migration:/flyway/sql:ro" \
+            redgate/flyway:10.20.1 \
+            -url=jdbc:postgresql://127.0.0.1:5432/classic_store_upgrade \
+            -user=postgres -password=postgres -connectRetries=30 migrate
+          after="$(psql_upgrade "SELECT count(*) FROM public.flyway_schema_history WHERE success")"
+          editor_after="$(psql_upgrade "SELECT count(*) FROM pg_enum e JOIN pg_type t ON t.oid=e.enumtypid JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='store' AND t.typname='user_role' AND e.enumlabel='EDITOR'")"
+          test "$after" = "8"
+          test "$editor_after" = "1"
+          output="$(docker run --rm --network host \
+            -v "$PWD/backend/src/main/resources/db/migration:/flyway/sql:ro" \
+            redgate/flyway:10.20.1 \
+            -url=jdbc:postgresql://127.0.0.1:5432/classic_store_upgrade \
+            -user=postgres -password=postgres -connectRetries=30 migrate)"
+          printf '%s\\n' "$output"
+          grep -Eiq 'Schema is up to date|No migration necessary' <<<"$output"
 
   api-lint:
     name: api-lint
