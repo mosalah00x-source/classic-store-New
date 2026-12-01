@@ -608,3 +608,9 @@ Invoke-RestMethod http://localhost:8080/actuator/health
 - **شرط قبل أي نشر/استضافة:** إنشاء مستخدم قاعدة بيانات مستقل للتطبيق بأقل صلاحيات، منفصل عن مستخدم Flyway/مالك schema، ومنحه صلاحيات التطبيق الضرورية فقط، مع منع UPDATE وDELETE وTRUNCATE على `store.audit_events`. يحتفظ مستخدم الترحيلات بصلاحيات DDL اللازمة، ولا تستخدم بيانات اعتماده في runtime.
 - يجب أن يتضمن ADM-2 أو مهمة تجهيز النشر اختبارًا يثبت أن مستخدم التطبيق الفعلي لا يستطيع UPDATE أو DELETE أو TRUNCATE على `audit_events`، مع نجاح INSERT المصرح به، وتسجيل اسم المستخدم فقط دون أسرار.
 - يظل هذا بندًا مفتوحًا؛ PR #39 لم ينفذ فصل المستخدمين أو grants runtime، ولا يُدّعى أن الـ triggers توفر tamper-proof audit في الإعداد الحالي.
+
+
+## 3.8 بنود مفتوحة لـ V10
+
+1. أي صلاحية جديدة تُضاف إلى كتالوج `store.permissions` يجب منحها إلى ADMIN صراحةً في migration جديدة؛ إدراجها في جدول permissions وحده لا يضيف mapping تلقائيًا إلى ADMIN.
+2. أي قرار لاحق بتفعيل صلاحيات للأدوار التشغيلية (OPERATIONS / WAREHOUSE / SUPPORT) يتطلب migration جديدة تُسقط القيد `ck_role_permissions_admin_roles` وتحدد mappings المعتمدة صراحةً.
