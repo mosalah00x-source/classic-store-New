@@ -895,3 +895,21 @@ The PO provided the following explicit executive authorization for one implement
 - **Remaining:** Run #204 generator check, hash self-test, clean/upgrade, rerun, username check, audit guard tests, backend job.
 - **Waiting:** Run #204 completion.
 - **Next:** inspect Run #204 on exact Head SHA `fc7913e78534bd27927f67b9417cf7e7d3b6af66`; make only allowlisted fixes if a new failure appears.
+
+
+## 2026-12-01 — Run #204 migration gate passed; backend pending
+
+- Exact Head SHA: `fc7913e78534bd27927f67b9417cf7e7d3b6af66`.
+- Run #204: https://github.com/mosalah00x-source/classic-store-New/actions/runs/46657722135
+- `verify migrations` completed success:
+  - pinned source/generator/lock check passed;
+  - hash-tamper self-test passed;
+  - clean V1..V9 PostgreSQL 16 migration passed;
+  - Flyway rerun passed;
+  - expected 9 migrations / 35 tables / 268 columns and ADMIN/EDITOR seed invariants passed;
+  - nullable actor_user_id and actor_ip, NO ACTION FK, and three guard triggers verified;
+  - V1..V8 upgrade to V9 passed;
+  - configured username check passed;
+  - UPDATE/DELETE/TRUNCATE rejection tests passed.
+- `api-lint` passed.
+- `backend` Maven verify remains in progress [UNV]. Overall Run #204 is not yet complete.
