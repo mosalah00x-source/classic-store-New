@@ -146,8 +146,7 @@ This DOC-02 extension changes documentation files only. PR #31 remains Draft and
 
 - Live PR metadata: #31 remains open, Draft and unmerged; base BackendApp; head at checkpoint `b53db4b442c7df0c24c5257fcf4ed1d18cd57458`.
 - GitHub returned `mergeable=false` at this checkpoint. Compare metadata reports `ahead_by=93`, `behind_by=0`, status `ahead`; this does not establish the reason for the false mergeable flag. The cause is [UNV] and must be investigated before any Ready/merge consideration.
-- Exact-SHA lookup returned no PR-triggered workflow run for the checkpoint Head. The earlier Run #115 remains verified success 3/3 on the older Head `96c8648ab5b7f3143149297e0b6f0ffae70b99af`; it does not validate DOC-02. Current Head CI is pending/[UNV].
-- The final PR file comparison contains documentation paths plus the already-scoped workflow path-filter synchronization; no application source, migrations, dependencies or environment files were added by DOC-02.
+- Exact-SHA lookup returned no PR-triggered workflow run for the checkpoint Head. The earlier Run #115 remains verified success 3/3 on the older Head `96c8648ab5b7f3143149297e0b6f0ffae70b99af`; it does not validate DOC-02. Current Head CI is pending/[UNV].- The final PR file comparison contains documentation paths plus the already-scoped workflow path-filter synchronization; no application source, migrations, dependencies or environment files were added by DOC-02.
 - PR remains Draft. No Ready transition, merge, force push, base retarget or ADM-1 implementation was performed.
 
 
@@ -316,7 +315,6 @@ At comparison time the canonical records included the expanded evidence sections
 - Added `docs/project-reference/WORKING-RULES.md` with the supplied R-01 text. Added a pointer to it in `STATE.md` and refreshed the session handoff sections.
 - This entry is the single reconciliation entry for this session. PR #35 and other tasks were not modified or reviewed.
 
-
 ## 2026-12-01 — PR #34 merge and PO confirmation
 
 ### Verified GitHub facts [GH]
@@ -426,7 +424,6 @@ At comparison time the canonical records included the expanded evidence sections
 - PO reported homepage `/ar` and a product detail page passed manual smoke testing on that exact Head.
 
 ### Status and remaining work
-
 - FE-011 status changed from `In review` to `Merged`; Merge SHA and exact Merge-SHA Run #137 recorded in REGISTER. It is **not Done**; Visual QA/acceptance closure remains pending.
 - PR #35 merge and CI close-out are verified. No application code or PR state was changed in this reconciliation session.
 - PR #34 / OPS-007 exact Merge-SHA push CI remains [UNV] for Merge SHA `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`.
@@ -453,3 +450,42 @@ At comparison time the canonical records included the expanded evidence sections
 
 - PR #34 / OPS-007 exact Merge-SHA push CI remains `[UNV]` for `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`. It is recorded as an open external-evidence item in STATE and does not by itself block starting the next task.
 - Next: continue with the next PO-approved task; review ADM-1 plan and obtain written PO approval before any implementation. Keep pending Visual QA items open until actual evidence is supplied.
+
+## 2026-12-01 — ADM-1 plan review (report only)
+
+### Scope and authority
+- PO requested review of `docs/project-reference/ADM-1-plan.md` only. Read `STATE.md` first, then the plan; also checked the canonical `REGISTER.md`, latest reconciliation history, `WORKING-RULES.md`, `ADMIN-0.md`, and `tasks/ADM-EPIC.md`.
+- No application code, SQL migration, OpenAPI contract, task status, PR, or PR state was changed. No implementation is authorized by this review.
+- `REGISTER.md` was not changed because no task status or evidence field changed.
+
+### Plan coverage and sequence
+- Current plan covers role extension, permission mapping, admin-route/method authorization, Next.js BFF session design, CSRF/CORS/cookie policy, append-only audit log, first-ADMIN bootstrap, and security/migration tests.
+- Roadmap order in `ADM-EPIC.md`: ADM-1 authentication/roles/permissions/audit; ADM-2 admin APIs; ADM-3 same-origin Next.js admin shell/BFF session; ADM-4 categories; ADM-5 products/prices; ADM-6 image upload and swappable storage adapter; ADM-7 orders/users/settings; ADM-8 hardening/E2E/security acceptance.
+- The plan correctly defers upload/storage implementation to ADM-6 and says full Admin UI/CRUD is not ADM-1. It does not explicitly carry the PO's same-Next `/admin` UI decision into the roadmap text, and ADM-7 needs an explicit cart/checkout completion dependency for order management.
+
+### PO-decision alignment review
+- Same Next.js app at `/admin`: architecture is compatible with BFF design, but the plan does not explicitly state the route/same-app constraint; ADM-3 should.
+- Two staff roles “manager/editor”: plan and older ADMIN-0 use technical `ADMIN/EDITOR`, not `MANAGER/EDITOR`. The technical mapping must be clarified before a role migration is designed. Existing `OPERATIONS`, `WAREHOUSE`, and `SUPPORT` are preserved in the plan.
+- Two-level categories: ADM-EPIC/ADMIN-0 record max depth two; ADM-1 itself does not implement category management. Carry this invariant into ADM-2/ADM-4 service and DB constraints.
+- Archive instead of hard delete: plan mentions archive/restore for products and category archive safeguards, but should state soft-archive as the lifecycle rule and preserve product/category relationships explicitly.
+- Local image storage behind a swappable adapter: consistent with deferring implementation to ADM-6; plan should keep database storage keys relative and local filesystem as the first adapter, with cloud provider undecided.
+- Orders after cart/checkout: ADM-7 is listed after ADM-6, but its dependency should explicitly require completed cart/checkout/order foundations; no order admin API/UI should precede those.
+  
+### Backend source facts checked on BackendApp
+- `backend/src/main/resources/db/migration/V1__baseline_types_identity.sql`: `store.user_role` currently contains `CUSTOMER`, `ADMIN`, `OPERATIONS`, `WAREHOUSE`, `SUPPORT`; no `EDITOR` or `MANAGER`.
+- `backend/src/main/java/com/classicstore/admin/package-info.java` contains only a package declaration/comment; no admin controller implementation was found in the reviewed admin package.
+- `backend/src/main/java/com/classicstore/config/SecurityConfig.java` uses stateless JWT, disables CSRF, and currently has no fine-grained admin permission policy/method security.
+- V1–V7 contain no audit-log table/migration. No admin image-upload service/controller was found in the reviewed source.
+- Migration pipeline constraint verified in `backend/scripts/generate-migrations.py`, `backend/db-source.lock`, and `.github/workflows/backend-ci.yml`: source is pinned to immutable V1–V7 SQL, generator expects exactly seven transaction blocks/files, lock records migration_count 7, and CI asserts seven applied migrations. V8 therefore requires a versioned immutable source/generator/lock/CI update while preserving V1–V7 hashes; adding only a V8 SQL file will fail the current generator check.
+
+### First-PR recommendation (proposal only)
+- Recommend a narrow first PR for ADM-1: migration-pipeline extension plus the agreed staff-role schema change only (V8, preserving V1–V7 byte-for-byte/hash-for-hash). Expected files: a newly versioned immutable SQL source (exact path/name to be designed), `backend/scripts/generate-migrations.py`, `backend/db-source.lock`, generated `backend/src/main/resources/db/migration/V8__add_<approved-role>_role.sql`, `.github/workflows/backend-ci.yml` migration-count/source pin assertions, and migration tests/verification.
+- Keep permission mapping, audit log, backend enforcement/bootstrap, BFF implementation, `/admin` UI, upload/storage, and order administration out of that first PR; plan separate reviewed PR boundaries for the remaining ADM-1 work. This is a recommendation, not approved scope.
+- Backend changes are required for role/security/audit foundations and later admin APIs; no existing admin controllers, EDITOR role, audit-log table, or image-upload service can be reused as implemented functionality. The first PR recommendation is specifically a Backend/database/tooling PR, not a frontend PR.
+
+### Remaining / next step
+- PO decision is required on: (1) whether “manager” maps to existing technical `ADMIN` or replaces it with `MANAGER`; (2) whether to approve the proposed schema/tooling-only first PR split; (3) whether category archive must require explicit confirmation when products are linked while preserving those links; (4) whether ADM-7 order administration is gated on completed cart/checkout.
+- PR #34 / OPS-007 exact Merge-SHA push CI remains [UNV] for `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`; it does not block this plan review. The available workflow-run lookup is limited to PR-triggered runs, so no push-run claim is made.
+- Visual QA remains pending for Mega Menu, homepage Dark mode and mobile 390×844; defer to the planned single evidence session.
+- Next exact action: obtain PO answers to the four review questions; revise the plan only if separately authorized. No implementation or PR until explicit written approval of the final plan.
+
