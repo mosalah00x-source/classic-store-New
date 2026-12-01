@@ -60,7 +60,7 @@ jobs:
             -v "$PWD/backend/src/main/resources/db/migration:/flyway/sql:ro" \
             redgate/flyway:10.20.1 \
             -url=jdbc:postgresql://127.0.0.1:5432/classic_store \
-            -user=postgres -password=postgres -connectRetries=30 migrate)"
+            -user=postgres -password=postgres -group=false -connectRetries=30 migrate)"
           printf '%s\n' "$output"
           grep -Eiq 'Schema is up to date|No migration necessary' <<<"$output"
       - name: Verify migration history and database invariants
@@ -113,7 +113,7 @@ jobs:
             -v "$PWD/backend/src/main/resources/db/migration:/flyway/sql:ro" \
             redgate/flyway:10.20.1 \
             -url=jdbc:postgresql://127.0.0.1:5432/classic_store_upgrade \
-            -user=postgres -password=postgres -connectRetries=30 -target=7 migrate
+            -user=postgres -password=postgres -group=false -connectRetries=30 -target=8 migrate
           before="$(psql_upgrade "SELECT count(*) FROM public.flyway_schema_history WHERE success")"
           editor_before="$(psql_upgrade "SELECT count(*) FROM pg_enum e JOIN pg_type t ON t.oid=e.enumtypid JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='store' AND t.typname='user_role' AND e.enumlabel='EDITOR'")"
           test "$before" = "8"
@@ -122,7 +122,7 @@ jobs:
             -v "$PWD/backend/src/main/resources/db/migration:/flyway/sql:ro" \
             redgate/flyway:10.20.1 \
             -url=jdbc:postgresql://127.0.0.1:5432/classic_store_upgrade \
-            -user=postgres -password=postgres -connectRetries=30 migrate
+            -user=postgres -password=postgres -group=false -connectRetries=30 migrate
           after="$(psql_upgrade "SELECT count(*) FROM public.flyway_schema_history WHERE success")"
           editor_after="$(psql_upgrade "SELECT count(*) FROM pg_enum e JOIN pg_type t ON t.oid=e.enumtypid JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='store' AND t.typname='user_role' AND e.enumlabel='EDITOR'")"
           test "$after" = "9"
@@ -131,7 +131,7 @@ jobs:
             -v "$PWD/backend/src/main/resources/db/migration:/flyway/sql:ro" \
             redgate/flyway:10.20.1 \
             -url=jdbc:postgresql://127.0.0.1:5432/classic_store_upgrade \
-            -user=postgres -password=postgres -connectRetries=30 migrate)"
+            -user=postgres -password=postgres -group=false -connectRetries=30 migrate)"
           printf '%s\\n' "$output"
           grep -Eiq 'Schema is up to date|No migration necessary' <<<"$output"
 
@@ -142,7 +142,7 @@ jobs:
           import re
           from pathlib import Path
           config = Path("backend/src/main/resources/application.yml").read_text(encoding="utf-8")
-          match = re.search(r"(?m)^\\s*username:\\s*\\$\\{JDBC_USER:([^}]+)\\}", config)
+          match = re.search(r"(?m)^\s*username:\s*\$\{JDBC_USER:([^}]+)\}", config)
           if not match:
               raise SystemExit("Could not identify the application JDBC_USER default without reading secrets")
           app_user = match.group(1)
