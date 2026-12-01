@@ -510,3 +510,42 @@ At comparison time the canonical records included the expanded evidence sections
 - Implementation remains unauthorized and requires a separate explicit written PO approval of the final plan.
 - PR #34 / OPS-007 exact Merge-SHA push CI remains [UNV] for `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`; it does not block this review.
 - Visual QA remains pending for Mega Menu, homepage Dark mode and mobile 390×844.
+
+
+## 2026-12-01 — ADM-1 documentation approved and published
+
+### PO authorization [USER]
+
+- PO approved the previously displayed before/after documentation diffs for `ADM-1-plan.md` and `tasks/ADM-EPIC.md), with two required wording changes: explicitly add a new V8 source without modifying any existing source; and leave archived-category visibility in navigation, homepage category grid, and catalog filters as an open PO decision required before ADM-4.
+- PO explicitly required stopping if implementation of the migration pipeline proves to require modifying an existing V1–V7 source in a way that changes its hashes.
+- This authorization covers documentation updates only. No V8 implementation, code, SQL migration, PR, or branch work is authorized. A separate written PO approval is required for the first V8 implementation PR.
+
+### Source/tooling verification [GH]
+
+- `backend/scripts/generate-migrations.py` currently pins `db/reference/Classic_Store_Consolidated_V1-V7.sql` at source commit `0c6e9f1ad9614aba87e2a91b5e7f5f3c72b4ee85`, expects exactly seven transaction blocks, and generates seven migration files.
+- `backend/db-source.lock` records that V1–V7 source path/commit/hash, `migration_count: 7`, and individual V1–V7 migration hashes.
+- `.github/workflows/backend-ci.yml` uses `postgres:16` for the PostgreSQL service, `redgate/flyway:10.20.1` in the “Apply all migrations to clean PostgreSQL 16” step, and currently asserts seven applied migrations.
+- The current generator/lock are single-source and seven-migration specific. The approved plan therefore requires adding a separate immutable V8 source while retaining the existing V1–V7 source unchanged, then extending generator/lock/CI to understand both sources. No implementation was attempted. If the implementation cannot preserve the existing V1–V7 source and hashes, stop and report to PO rather than altering them.
+
+### REGISTER dependency verification [GH]
+
+- `BE-001`: Cart API — guest/customer carts and items.
+- `BE-002`: Shipping calculation and shipping rates.
+- `BE-003`: Checkout quote and order creation.
+- `FE-017`: Cart, checkout, confirmation and tracking UI.
+- All four IDs exist in `tasks/REGISTER.md` and are relevant foundations for ADM-7. `BE-002` is specifically the shipping calculation/rates dependency; `BE-003` covers checkout quote and order creation.
+- `REGISTER.md` was not changed because no task status or evidence changed.
+
+### Documentation changes published [GH]
+
+- Updated only `docs/project-reference/ADM-1-plan.md` and `docs/project-reference/tasks/ADM-EPIC.md` as the two approved target documents.
+- The plan records the exact V8-only scope, the separate-source/no-existing-source-modification condition, V1–V7 immutability, enum commit boundary, no down-migration and accepted local-environment risk, separate permission-mapping/Audit-Log PR, and PostgreSQL 16 / Flyway 10.20.1 CI references.
+- Both the plan and epic now state that archived-category visibility in the navigation menu, homepage category grid, and catalog filters remains undecided and must be resolved by PO before ADM-4.
+- ADM-7 now explicitly depends on BE-001, BE-002, BE-003 and FE-017.
+- Updated `STATE.md` with the completed documentation step and remaining PO gates. `REGISTER.md` remains unchanged.
+
+### Remaining / next step
+
+- Prepare a separate written PO authorization for the first V8 implementation PR, with exact branch, allowed/prohibited files, and acceptance/CI gates. Do not begin implementation before that approval.
+- Resolve archived-category visibility before ADM-4.
+- No implementation, SQL migration, PR, or task-status transition occurred in this session.
