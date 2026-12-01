@@ -291,3 +291,27 @@ At comparison time the canonical records included the expanded evidence sections
 - The application code currently limits the category list with a slice of **8**.
 - The number **9** in DB-011 refers to subcategories, not the homepage category-card grid.
 - FE-021 remains undecided. The PO's live comparison of `localhost:8000` (prototype) against `localhost:3000` (application) is pending. No code, task-register status, or PR was changed as part of this checkpoint.
+
+
+## 2026-12-01 — FE-021 PO decision, PR #34 CI validation and R-01 handoff
+
+### FE-021 — Closed by PO decision [USER]
+
+- The PO confirmed the live category-card counts: prototype `localhost:8000` = **5**; application `localhost:3000/ar` = **8**. The checked prototype source `docs/ui-reference/index.html` also contains 5 category cards.
+- Decision: retain **8** homepage category cards in the application as an intentional deviation. The prototype's five cards represent a different set of categories from the nine categories in the approved showcase data; there is no one-to-one mapping. Reducing the app to five would hide approved showcase sections; increasing it to nine has no homepage-grid evidence. DB-011's nine refers to subcategories, not the homepage grid.
+- FE-021 is set to **Closed** in REGISTER by PO decision. This is a decision/review closure, not a code implementation or a claim that the application exactly matches the prototype. No code or PR was changed for FE-021.
+- The screenshot also shows a larger prototype/application home-page structure difference: prototype has a top slider, product rows for Set / Canali Tie / Belts, four service items and Light as its default; application has one hero, two product rows and three service items. Recorded as context only; it does not reopen F3 or create a new task.
+- Other screenshot observations recorded as context only: an English-titled product, “Reversible Wool Scarf – Brown”, appears among Arabic product names in latest additions; product/category imagery is currently placeholder imagery in the showcase. No code or data change was made.
+
+### PR #34 — ENV-01 Head CI [GH]
+
+- PR #34 remains Open and Draft, base `FrontendApp`; the only changed file is `frontend/.env.example`.
+- Code evidence at PR Head: `frontend/src/lib/catalog-api.ts` reads `process.env.API_BASE_URL` at line 6, strips only a trailing slash in `apiBaseUrl()`, and appends the request path at line 37. Product and category paths are `/products` and `/categories` at lines 57 and 61. Therefore the configured value is the API base prefix and must include any version prefix such as `/api/v1`; the frontend does not append `/api/v1` automatically.
+- Updated the example value to `https://example.invalid` in commit `9ffedc0aa93b6d2a15b2272762437d3459bb2970` (file blob `05820e638a3efd0da8e50550a07f560f84c79189`). This is a parseable, non-routable placeholder for the mock request builder.
+- Exact Head CI: `frontend-ci` Run #134 / [46461273868](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46461273868), on exact Head SHA `9ffedc0aa93b6d2a15b2272762437d3459bb2970`; job `frontend` completed successfully. Install, Lint, Typecheck, Unit tests and Production build all completed successfully.
+- PR #34 was not marked Ready, approved or merged. Merge-SHA CI is therefore not applicable yet. Await PO instruction for any PR state transition or merge.
+
+### R-01 working rule [GH]
+
+- Added `docs/project-reference/WORKING-RULES.md` with the supplied R-01 text. Added a pointer to it in `STATE.md` and refreshed the session handoff sections.
+- This entry is the single reconciliation entry for this session. PR #35 and other tasks were not modified or reviewed.
