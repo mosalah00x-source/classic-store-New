@@ -309,7 +309,7 @@ At comparison time the canonical records included the expanded evidence sections
 - Code evidence at PR Head: `frontend/src/lib/catalog-api.ts` reads `process.env.API_BASE_URL` at line 6, strips only a trailing slash in `apiBaseUrl()`, and appends the request path at line 37. Product and category paths are `/products` and `/categories` at lines 57 and 61. Therefore the configured value is the API base prefix and must include any version prefix such as `/api/v1`; the frontend does not append `/api/v1` automatically.
 - Updated the example value to `https://example.invalid` in commit `9ffedc0aa93b6d2a15b2272762437d3459bb2970` (file blob `05820e638a3efd0da8e50550a07f560f84c79189`). This is a parseable, non-routable placeholder for the mock request builder.
 - Exact Head CI: `frontend-ci` Run #134 / [46461273868](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46461273868), on exact Head SHA `9ffedc0aa93b6d2a15b2272762437d3459bb2970`; job `frontend` completed successfully. Install, Lint, Typecheck, Unit tests and Production build all completed successfully.
-- PR #34 was not marked Ready, approved or merged. Merge-SHA CI is therefore not applicable yet. Await PO instruction for any PR state transition or merge.
+- PR #34's description was synchronized with the corrected `https://example.invalid` placeholder. The PR was not marked Ready, approved or merged. Merge-SHA CI is therefore not applicable yet. Await PO instruction for any PR state transition or merge.
 
 ### R-01 working rule [GH]
 
