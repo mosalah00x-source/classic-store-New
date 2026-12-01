@@ -3,34 +3,31 @@
 **Repository:** mosalah00x-source/classic-store-New
 **Branch:** docs/project-reference (canonical documentation branch; documentation-only updates are committed directly without a PR)
 **Last updated:** 2026-12-01
-**Basis:** live GitHub verification on 2026-12-01; canonical working rules adopted in commit `354972b63218727f47ada501b5b0d8e5b616d05c`. PR #34 exact Merge-SHA push CI remains [UNV].
+**Basis:** live GitHub review on 2026-12-01; canonical working rules adopted in commit `354972b63218727f47ada501b5b0d8e5b616d05c`. PR #34 exact Merge-SHA push CI remains [UNV].
 
 > This file is the single entry point for every session. Read it first, then `tasks/REGISTER.md`, then the latest entry in `tasks/RECONCILIATION-LOG.md`. Do not duplicate REGISTER content here. Follow [WORKING-RULES.md](./WORKING-RULES.md), Rule R-01, for every unfinished-task handoff.
 
 ## Last completed step
 - Adopted the approved canonical working rules directly on `docs/project-reference` (documentation-only exception; no PR). Commit: `354972b63218727f47ada501b5b0d8e5b616d05c`; [view WORKING-RULES.md](https://github.com/mosalah00x-source/classic-store-New/blob/docs/project-reference/docs/project-reference/WORKING-RULES.md).
-- PR #35 (FE-011 / F8) merged into `FrontendApp` on 2026-12-01 at 11:40:02 UTC. Head SHA: `1ce965d4f5c930a8972352507da527fa7dc5864a`; Merge SHA: `9eb13ba5d137725bd0684de718433e4ffd2f067f`. GitHub confirms merge: [PR #35](https://github.com/mosalah00x-source/classic-store-New/pull/35).
-- Exact Merge-SHA push CI: frontend-ci Run #137 / [46638643365](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46638643365), event `push`, head_sha exactly matches Merge SHA; completed success. Job `frontend`: Install, Lint, Typecheck, Unit tests and Production build all succeeded (5/5).
-- PO confirmed manual smoke test was performed from clone `classic-store-New03`; `git log -1 --format=%H` returned exact PR #35 Head SHA `1ce965d4f5c930a8972352507da527fa7dc5864a`. Homepage `/ar` and one product detail page passed per PO report.
-- FE-021 closed by explicit PO decision: retain the application's 8 homepage category cards as an intentional deviation; prototype is 5 cards, and its card categories differ from the 9 showcase categories. No code change or PR. Live counts confirmed by PO: localhost:8000 = 5; localhost:3000/ar = 8. DB-011's 9 are subcategories, not homepage cards.
-- PR #34 ENV-01: code inspection confirms `API_BASE_URL` is the base prefix and catalog paths `/products` and `/categories` are appended by the frontend. Example value changed to `https://example.invalid` in commit `9ffedc0aa93b6d2a15b2272762437d3459bb2970`.
-- PR #34 merged to `FrontendApp` at 2026-12-01 11:04:22 UTC; Merge SHA `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`. The PO subsequently confirmed authorship and approval in chat; this is recorded as post-merge confirmation, not pre-merge approval.
-- PR #34 Head `9ffedc0aa93b6d2a15b2272762437d3459bb2970` passed frontend-ci Run #134 / `46461273868`; Install, Lint, Typecheck, Unit tests and Production build all completed successfully on that exact Head SHA.
-- PR #35 (FE-011): PO approved the expanded scope. Added two tests in frontend/tests/api-response.test.ts only; each asserts error.message and error.payload.messageAr exactly match the API messageAr for a valid non-OK JSON response (Catalog and Product Detail). No production files changed.
-- New PR #35 Head commit: 1ce965d4f5c930a8972352507da527fa7dc5864a. Exact-Head frontend-ci Run #136 / 46635231254 completed success with Install, Lint, Typecheck, Unit tests and Production build all successful; run head_sha matches exactly. Run #133 is not validation for this new Head.
-- Exact Merge-SHA push CI for `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1` remains [UNV]. The available workflow lookup returned no PR-triggered run and does not expose push runs; no success/failure is inferred.
-- PR #33 (DOC-03, post-merge close-out of PR #31) merged; Merge SHA `96749df9a844d7ca4d9fbe49abc74085ebbeb9ce`, CI Run `45182414145` success on that SHA.
-- `docs/project-reference` remains the canonical docs branch; docs PRs target it.
+- PR #35 (FE-011 / F8) merged into `FrontendApp` on 2026-12-01 at 11:40:02 UTC. Head SHA: `1ce965d4f5c930a8972352507da527fa7dc5864a`; Merge SHA: `9eb13ba5d137725bd0684de718433e4ffd2f067f`. Exact Merge-SHA push CI: frontend-ci Run #137 / [46638643365](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46638643365), success on the exact Merge SHA; all five frontend gates passed.
+- PR #34 ENV-01 merged to `FrontendApp`; Merge SHA `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`. Exact Merge-SHA push CI remains [UNV]; no success/failure inferred.
+- Completed the requested ADM-1 plan-only review against the live `ADM-1-plan.md`, `ADMIN-0.md`, `ADM-EPIC.md`, canonical rules, and relevant BackendApp source files. No code, migration, OpenAPI, PR, or task status was changed.
+- Review findings: the plan's `ADMIN/EDITOR` model does not explicitly resolve the PO's latest “manager/editor” naming; it omits the approved same-Next `/admin` shell from its phase description (currently ADM-3); it does not state soft-archive behavior consistently for products/categories; and ADM-7's order administration needs an explicit hard dependency on completed cart/checkout. The plan's image adapter deferral to ADM-6 is directionally consistent with the PO decision.
+- Backend facts verified on `BackendApp`: `store.user_role` in V1 contains `CUSTOMER, ADMIN, OPERATIONS, WAREHOUSE, SUPPORT` and no `EDITOR`; `backend/src/main/java/com/classicstore/admin/package-info.java` is only a package marker; `SecurityConfig.java` currently uses stateless JWT, disables CSRF, and has no fine-grained admin permission policy; no admin controllers are evidenced by the reviewed admin package; no audit-log migration or admin image-upload service is present in the reviewed source. Migration tooling is pinned to V1–V7 and exactly seven files, and backend CI asserts seven migrations, so V8 requires a versioned immutable-source/generator/lock/CI update, not just a new SQL file.
+- ADM-1 first-PR recommendation: isolate the migration-pipeline extension and role-schema change first (V8 only, preserving V1–V7 hashes), with migration source/generator/lock, generated V8 SQL, backend CI migration-count assertions, and migration tests. Keep permission mapping, audit log, enforcement/bootstrap, BFF implementation, admin UI, uploads, and order administration out of that first PR unless the PO approves a different split. Exact source filename for the new immutable SQL source remains to be designed; no filename is assumed here.
+- FE-021 remains Closed by explicit PO decision: retain 8 homepage category cards as an intentional deviation from the 5-card prototype; no code change.
+- PR #35 manual smoke test was reported by PO on exact Head SHA `1ce965d4f5c930a8972352507da527fa7dc5864a`; homepage `/ar` and one product detail page passed. FE-011 remains Merged, not Done, pending applicable acceptance/Visual QA gates.
 
 ## Next step (one task at a time)
-1. Verify exact Merge-SHA push CI for PR #34 / OPS-007: `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`. Run #137 has already verified PR #35's Merge SHA.
-2. Review the ADM-1 plan (`ADM-1-plan.md`) and obtain written PO approval before any implementation.
-3. Close pending Visual QA evidence: Mega Menu screens, homepage Dark mode, and 390×844 mobile; preserve other pending QA rows until evidence is supplied.
-4. After PR #34 Merge-SHA CI is verified, update OPS-007 and complete its close-out.
+1. Obtain PO decisions on the short ADM-1 review questions before revising the plan or authorizing implementation. The review itself is complete; implementation remains unauthorized.
+2. Keep PR #34 / OPS-007 exact Merge-SHA push CI (`d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`) open as [UNV]; if an exact push run becomes visible in Actions, record its URL and verify the SHA. This external evidence item does not block ADM-1 review.
+3. Collect pending Visual QA evidence in one later session: Mega Menu, homepage Dark mode, and mobile 390×844. Keep all pending QA rows open until actual evidence is supplied.
+4. After PO decisions, revise `ADM-1-plan.md` only with explicit authorization; no implementation until separate written PO approval of the final plan.
 
 ## Waiting on PO
-- PR #34 / OPS-007 exact Merge-SHA push CI remains `[UNV]` for `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`. This external evidence item remains open but does not by itself block starting the next task; revisit when the run becomes visible or the PO reprioritizes.
-- Written PO approval is required before ADM-1 implementation.
+- ADM-1 plan review questions: clarify technical role mapping for “manager”; confirm the proposed first-PR split; confirm soft-archive semantics for categories and product relationships; and confirm order administration waits for cart/checkout completion.
+- Written PO approval is required before any ADM-1 implementation. Plan review is not implementation approval.
+- PR #34 / OPS-007 exact Merge-SHA push CI remains [UNV] for `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`; this external evidence item does not by itself block the next task.
 - Visual QA remains open for the pending storefront states/screens; FE-011 is Merged, not Done, until its applicable QA/acceptance gates are closed.
 
 ## Open items (pointers only)
@@ -42,7 +39,7 @@
 - Follow [WORKING-RULES.md](./WORKING-RULES.md), especially R-01 unfinished-task handoff.
 - Read state from GitHub, not from chat memory.
 - Do not reopen closed tasks unless a new change affects them.
-- Do not edit `FrontendApp` directly; do not merge without PO approval.
+- Do not edit `FrontendApp` or `BackendApp` directly; do not merge without PO approval.
 - Never record CI success without verifying the exact SHA.
 - Never mark Done until the Done gates are met.
 - At session end update this file, `REGISTER.md` (only if a task status changed) and add one entry to `RECONCILIATION-LOG.md`.
