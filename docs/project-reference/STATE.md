@@ -83,5 +83,14 @@
 - Exact Head SHA: `fc7913e78534bd27927f67b9417cf7e7d3b6af66`.
 - `verify migrations`: completed success. Generator check, hash tamper, clean V1..V9, Flyway rerun, schema/seed invariants, V1..V8 upgrade to V9, username check, and UPDATE/DELETE/TRUNCATE rejection tests all succeeded.
 - `api-lint`: success.
-- `backend`: Maven verify in progress [UNV].
+- `backend`: completed success; Maven reports `BUILD SUCCESS` (30.901 s).
 - Run URL: https://github.com/mosalah00x-source/classic-store-New/actions/runs/46657722135
+
+
+### Run #204 final result [GH]
+- Run #204 completed `success` on exact Head SHA `fc7913e78534bd27927f67b9417cf7e7d3b6af66`: https://github.com/mosalah00x-source/classic-store-New/actions/runs/46657722135
+- Jobs: `api-lint` success, `verify migrations` success, `backend` success.
+- Backend Maven log reports `BUILD SUCCESS`.
+- PR #39 remains Open / Draft / not merged. No Ready or Merge action was taken.
+- Six changed files exactly match the allowlist. Base `BackendApp` SHA remains `e761928f34d3419b1b0ccf1dcc6267e00300dba8`.
+- **Next:** PR is ready for PO review only. PO decides whether/when to mark Ready; merge requires separate PO action. Keep branch until exact Merge-SHA push CI and generator check after merge.
