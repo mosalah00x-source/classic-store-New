@@ -803,3 +803,31 @@ The PO provided the following explicit executive authorization for one implement
 - PO may delete the PR branch.
 - Prepare the previously requested design-only plan for the separate permissions and Audit Log PR: proposed permission-mapping and audit tables, risks (including append-only enforcement and ADMIN/EDITOR boundaries), EDITOR use only after V8, and explicit PO decisions needed before any implementation authorization. Do not implement or create a PR without separate written PO authorization.
 - DB-008 remains `Merged`, not `Done`; BE-008 remains `In progress`.
+
+
+## 2026-12-01 — PR #38 Run #201 reconciliation and V9 plan revision proposal
+
+### Canonical-file conflict reconciliation [GH]
+
+- Re-read live STATE.md on docs/project-reference: pre-update Blob SHA 94e4287af026fd2cf8d497dfdae30f60990f1afd.
+- Re-read live tasks/REGISTER.md: pre-update Blob SHA 5708238a8132008cd8d81571d02cbd4f242f8689.
+- The live STATE already stated Run #201 success on exact Merge SHA e761928f34d3419b1b0ccf1dcc6267e00300dba8, with the three jobs successful and generator/clean/upgrade evidence. It also contained a stale historical phrase that called Run #201 evidence pending, and a next-step sentence that implied the check was still ahead. Those stale references have been corrected.
+- The previously quoted conversational STATE Blob SHA c10caf30f868759d8e3b124a86b39ef21cc4dda8 is not the current live Blob SHA. It was not found as the current branch version in this reconciliation; the live current state was 94e4287...
+- REGISTER already records DB-008 as Merged with exact Merge SHA and Run #201 success, and BE-008 as In progress. BE-008's note was clarified: V8 is merged; V9 design awaits PO review; no V9 implementation is authorized.
+- No branch was deleted by the assistant. PO may delete backend/adm-1-v8-editor-role under the verified WORKING-RULES gate.
+
+### V9 plan review — proposal only [USER]
+
+- PO requested a split: first V9 PR contains only database schema/seed/guards for permissions, role_permissions, ADMIN/EDITOR role-permission seeds, and audit_events; enforcement and application-level Audit Log integration are deferred to ADM-2 with the first actual admin endpoints.
+- Proposed Audit Log hardening: prevent TRUNCATE as well as UPDATE/DELETE (evaluate both app-role REVOKE and a statement-level BEFORE TRUNCATE trigger); verify whether the application connects using a DB principal distinct from Flyway before relying on grants.
+- Rejected/failed admin events, if recorded, require a separate transaction so they survive rollback of the request transaction.
+- Add open design items for CATEGORY_ARCHIVE and image permissions (ADM-6).
+- PO's answer to question 3: on /admin/** paths only, validate current role and account state from the database; do not add this DB lookup to every request.
+- These are plan amendments for PO review only. ADM-1-plan.md has not been changed or uploaded yet; no code, migration, branch, or PR was created.
+
+### R-01 handoff
+
+- **Done:** reconciled live Run #201 state and corrected stale STATE/REGISTER wording; recorded this session.
+- **Remaining:** PO review of the proposed V9 plan diff; PO decisions on the remaining open permission boundaries.
+- **Waiting on:** PO approval of the plan diff and separate executive authorization before any V9 implementation.
+- **Next step:** review the proposed V9 plan diff in chat; only after PO approval publish the revised plan to docs/project-reference.
