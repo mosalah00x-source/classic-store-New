@@ -761,3 +761,20 @@ The PO provided the following explicit executive authorization for one implement
 - PR remains Open / Draft. No merge was performed; no code or generator changes were made.
 - After PO merges with Create a merge commit, verify a `push` event `backend-ci` run on the exact Merge SHA and independently verify `backend/scripts/generate-migrations.py --check` on that SHA. Keep the PR branch until both are confirmed.
 
+## 2026-12-01 — PR #38 merged; Merge-SHA Run #201 pending
+
+### Verified state [GH]
+
+- PR #38 is merged to `BackendApp` at exact Merge SHA `e761928f34d3419b1b0ccf1dcc6267e00300dba8` (2026-12-01 13:06:45 UTC).
+- Merge commit has exactly two parents: previous `BackendApp` SHA `96749df9a844d7ca4d9fbe49abc74085ebbeb9ce` and PR head `9f0927025bc999ab7f8ea445da947174e45c72fd`.
+- Pinned V8 source commit `ba3169f71dcf72924b3772221f2c4bcb18d1d76c` is reachable in the merge history. The PO-approved Create a merge commit strategy was followed; Squash was not used.
+- Backend CI Run #201 / [46652940802](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46652940802) is a `push` run on `BackendApp` with exact `head_sha` `e761928f34d3419b1b0ccf1dcc6267e00300dba8`. At last live check it remained `in_progress` [UNV]. `api-lint` had succeeded; `verify migrations` was still running. No success is claimed for the generator check, clean/upgrade migration tests, or backend job.
+- Updated `REGISTER.md`: DB-008 is now `Merged` (not Done); BE-008 remains `In progress`.
+- Updated `STATE.md` with the exact Merge SHA, Run #201 [UNV], branch-retention condition, and next step to verify Run #201 before preparing the permissions/Audit Log design plan.
+
+### Remaining / next step
+
+- Do not delete `backend/adm-1-v8-editor-role` until Run #201 succeeds on the exact Merge SHA and its logs confirm `generate-migrations.py --check`, clean V1–V8, V1–V7-to-V8 upgrade, Flyway reruns, and the backend job.
+- After those checks pass, tell the PO branch deletion is safe; then prepare a design-only plan for the separate permissions and Audit Log PR. No implementation is authorized by that planning step.
+- DB-008 remains `Merged`, not `Done`; BE-008 remains `In progress`.
+
