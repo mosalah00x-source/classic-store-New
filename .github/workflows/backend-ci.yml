@@ -162,7 +162,7 @@ jobs:
         shell: bash
         run: |
           psql_docker() {
-            docker run --rm --network host -e PGPASSWORD=postgres postgres:16-alpine \\
+            docker run --rm --network host -e PGPASSWORD=postgres postgres:16-alpine \
               psql -h 127.0.0.1 -U postgres -d classic_store -v ON_ERROR_STOP=1 -Atqc "$1"
           }
           psql_docker "INSERT INTO store.audit_events(id, action) VALUES ('00000000-0000-0000-0000-000000000009', 'CI_GUARD_TEST')"
