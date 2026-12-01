@@ -337,3 +337,24 @@ At comparison time the canonical records included the expanded evidence sections
 - Updated OPS-007 in `tasks/REGISTER.md` to **Merged**, recorded PR #34 and its exact Merge SHA, and retained Merge-SHA CI as [UNV] pending exact push-run evidence.
 - Updated `STATE.md` to remove the obsolete wait-for-Ready/merge instruction and make exact Merge-SHA push CI verification the next step.
 - PR #35 remains untouched. No application code or workflow was changed.
+
+
+## 2026-12-01 — PR #35 (FE-011) review checkpoint
+
+### Verified GitHub facts [GH]
+
+- PR #35 is Open/Draft, base `FrontendApp`, head branch `frontend/f8-safe-api-json`, exact Head SHA `812b3fc8d8b6da7cd4352c295d8cdcb8801dc1b0`; no review submissions or PR comments were returned at the checkpoint.
+- Changed files (5): `frontend/src/components/CatalogClient.tsx`, `frontend/src/lib/catalog-api.ts`, `frontend/src/lib/product-detail-api.ts`, `frontend/src/lib/safe-json.ts`, `frontend/tests/api-response.test.ts`.
+- Exact-Head workflow lookup for `812b3fc8d8b6da7cd4352c295d8cdcb8801dc1b0` returned frontend-ci Run #133 / [45170837047](https://github.com/mosalah00x-source/classic-store-New/actions/runs/45170837047). Job `frontend` completed/success; Install, Lint, Typecheck, Unit tests and Production build all completed/success.
+- No files, PR metadata, PR state, reviews or merge actions were changed in PR #35.
+
+### Scope review [GH] / PO decision pending
+
+- REGISTER defines FE-011 as “Handle empty JSON in catalog-api.ts”. PR #35 also modifies `product-detail-api.ts`, classifies network failures for both API clients, changes missing-`API_BASE_URL` errors, and adds Product Detail-specific tests. These are scope expansions beyond the current FE-011 register wording.
+- `CatalogClient.tsx` pagination's same-origin response parsing appears directly related to malformed/empty catalog JSON handling.
+- The PR description also claims preservation of valid API error messages, but the added tests do not explicitly assert preservation of a valid non-OK JSON error payload/message. This is a test-coverage gap, not a demonstrated runtime failure.
+- No code defect was established from this checkpoint. The blocking review item is scope alignment: PO to decide whether to narrow the PR to FE-011's registered scope or explicitly approve a broader scope/task split. PR remains Draft; no Ready/merge action.
+
+### PR #34 remains independent
+
+- Exact Merge-SHA push CI for PR #34 Merge SHA `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1` remains [UNV] because no run link/evidence was supplied in this session. This does not block the PR #35 review.
