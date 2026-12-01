@@ -739,3 +739,25 @@ The PO provided the following explicit executive authorization for one implement
 
 - PO decision required on how to make the V8 source pin robust across the intended merge strategy (or explicitly require merge-commit, not squash). Do not convert PR #38 to Ready until this is resolved and any required code change is tested on a new exact Head SHA.
 - Keep PR #38 Draft; no merge approval is implied.
+
+## 2026-12-01 — PR #38 merge strategy decision and guardrail
+
+### PO decision [USER]
+
+- PO approved **Merge commit only** for PR #38; Squash is prohibited. No generator-code modification is authorized in this PR because the source-pin design matches the existing V1–V7 pattern.
+- PO separately authorized documentation updates and the PR description update. PO retains responsibility for changing #38 to Ready and merging it manually. No PR state transition or merge was performed in this session.
+
+### Changes made [GH]
+
+- Updated `docs/project-reference/WORKING-RULES.md` with the rule: any PR adding/changing a source pinned by commit SHA in `generate-migrations.py` must use Create a merge commit; do not delete the PR branch until exact Merge-SHA `backend-ci` push CI succeeds and `generate-migrations.py --check` passes on that SHA.
+- Updated `docs/project-reference/ADM-1-plan.md` §14 with an optional future item to make V8 source pinning independent of PR history. This is not implemented and requires separate PO authorization and a separate PR.
+- Updated PR #38 description to state Merge commit only, Squash prohibited, and branch deletion only after exact Merge-SHA push CI plus generator check.
+- `REGISTER.md` was not changed because no task status or evidence changed. DB-008 remains In review; BE-008 remains In progress.
+
+### Current PR state and next verification
+
+- PR #38: https://github.com/mosalah00x-source/classic-store-New/pull/38
+- Expected Head SHA remains `9f0927025bc999ab7f8ea445da947174e45c72fd`; verify live before Ready.
+- PR remains Open / Draft. No merge was performed; no code or generator changes were made.
+- After PO merges with Create a merge commit, verify a `push` event `backend-ci` run on the exact Merge SHA and independently verify `backend/scripts/generate-migrations.py --check` on that SHA. Keep the PR branch until both are confirmed.
+
