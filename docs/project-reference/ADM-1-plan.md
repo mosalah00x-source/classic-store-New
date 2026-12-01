@@ -9,18 +9,28 @@
 
 ## 1. المطلوب من PO قبل التنفيذ
 
-لا يوجد إجراء مطلوب الآن سوى مراجعة هذه الخطة بعد دمج DOC-01. يلزم اعتماد مكتوب على GitHub قبل بدء أي تنفيذ. لا تعتبر هذه الوثيقة موافقة ضمنية.
+القرارات التالية معتمدة من PO لتوجيه الخطة:
+
+1. الإبقاء على `ADMIN` كاسم الدور التقني في Backend، وإضافة `EDITOR` فقط. تعرض الواجهة `ADMIN` باسم "مدير / manager" و`EDITOR` باسم "محرر / editor".
+2. أول PR تنفيذي يقتصر على توسيع مسار migrations وإضافة `EDITOR` في V8 فقط. تظل V1–V7 دون أي تغيير في المحتوى أو hashes.
+3. لا تُستخدم قيمة `EDITOR` في أي statement قبل اكتمال transaction التي أضافتها ونجاح commit.
+4. تُنفذ permission mapping وAudit Log في PR منفصل بعد V8.
+5. أرشفة التصنيف لا تحذف المنتجات ولا تفصلها عن التصنيف؛ تظل المنتجات ظاهرة في الكتالوج الكامل. لا يمكن أرشفة تصنيف أب وله أبناء نشطون؛ يجب أرشفة الأبناء أولًا.
+6. تتوقف إدارة الطلبات في ADM-7 على اكتمال أساس السلة والشحن والـ Checkout وإنشاء الطلب.
+7. **قرار PO مفتوح قبل ADM-4:** سلوك ظهور التصنيف المؤرشف في المنيو وشبكة الرئيسية وفلاتر الكتالوج؛ لا يُفترض سلوك قبل صدور القرار.
+
+هذه القرارات توافق على اتجاه الخطة فقط، ولا تمثل موافقة على بدء التنفيذ. يلزم اعتماد مكتوب منفصل من PO على النسخة النهائية للخطة ونطاق أول PR قبل أي تنفيذ.
 
 ## 2. نطاق ADM-1
 
 ### داخل النطاق
 
 1. إضافة `EDITOR` إلى نموذج الأدوار مع الإبقاء على `ADMIN`, `OPERATIONS`, `WAREHOUSE`, `SUPPORT`.
-2. إضافة نموذج Permission mapping وربطه بالأدوار.
+2. إضافة نموذج Permission mapping وربطه بالأدوار في مرحلة منفصلة بعد V8.
 3. حماية كل مسارات `/admin/**` وعمليات الإدارة حسب الصلاحية.
 4. تصميم Next.js BFF session باستخدام Cookie HttpOnly.
 5. CSRF وCORS وCookie policy لكل بيئة.
-6. Audit Log append-only.
+6. Audit Log append-only في مرحلة منفصلة بعد V8.
 7. Bootstrap آمن لأول ADMIN، وإجبار تغيير كلمة المرور.
 8. اختبارات إيجابية وسلبية للصلاحيات والمصادقة والتدقيق.
 
@@ -48,7 +58,7 @@
 
 الـ generator الحالي مثبت على source commit غير متغير (`0c6e9f1...`) وملف SQL إصدار V1–V7، كما أن قائمة الملفات وعدد transaction blocks وعدد migrations كلها ثابتة عند 7. لذلك لا يمكن إضافة V8 إلى مجلد migrations فقط: سيُرفض ذلك بواسطة `generate-migrations.py --check` لأنه يتوقع بالضبط سبعة ملفات. كذلك لا يجوز تعديل V1–V7 أو تغيير hashes القائمة.
 
-قبل V8 يجب اعتماد تحديث versioned لمصدر schema/generator: إضافة مصدر SQL immutable جديد يتضمن V1–V8 (أو إضافة V8 source fragment immutable منفصل)، ثم تحديث generator ليقرأ المصدر الجديد، ويحافظ على byte-for-byte hashes للـ V1–V7، ويولد V8 وحدها. يتم تحديث `backend/db-source.lock` بناءً على ذلك. هذه خطوة tooling داخل ADM-1 وتحتاج مراجعة مستقلة للـ diff.
+قبل V8 يجب إضافة مصدر جديد مستقل لـ V8 دون تعديل أي مصدر قائم، ثم تحديث `backend/scripts/generate-migrations.py` ليقرأ مصدر V1–V7 الحالي ومصدر V8 الجديد كلًا على حدة، ويحافظ على محتوى وhashes ملفات V1–V7 كما هي تمامًا، ويولد V8 وحدها. يتم تحديث `backend/db-source.lock` ليُثبت المصدرين وhashes migrations، وتحديث عدّ migrations وفحوص المصدر في CI. إذا اتضح أثناء التنفيذ أن الآلية تتطلب تعديل محتوى مصدر V1–V7 أو تغيير hashes الخاصة به، يتوقف العمل ولا يُرفع التغيير. هذه خطوة tooling داخل ADM-1 وتحتاج مراجعة مستقلة للـ diff.
 
 ### 3.3 Migration V8 المقترحة
 
@@ -58,14 +68,22 @@
 ALTER TYPE store.user_role ADD VALUE IF NOT EXISTS 'EDITOR';
 ```
 
-قواعد الأمان:
-- لا تعيد كتابة V1 أو V7؛ لا تعدل migration مطبقة.
-- لا تستخدم القيمة الجديدة في statement آخر داخل نفس migration؛ افصل إضافة enum عن أي seed/UPDATE يستخدم EDITOR.
-- تحقق من إصدار PostgreSQL الذي يستهدفه المشروع قبل التنفيذ. في الإصدارات الحديثة يمكن إضافة enum value ضمن transaction، لكن لا تعتمد على استخدام القيمة قبل commit.
-- يجب تحديث مصدر schema الأصلي وفق سياسة المشروع، ثم تشغيل generator لتحديث migrations وlock. لا تضف migration يدويًا وتتجاوز آلية `generate-migrations.py`.
+نطاق أول PR:
+- إضافة مصدر جديد مستقل لـ V8 دون تعديل أي مصدر قائم، وتحديث الـ generator والـ lock وعدّ migrations وفحوص المصدر في CI.
+- الحفاظ على محتوى وhashes ملفات V1–V7 دون أي تغيير، وإضافة V8 وحدها.
+- اختبار clean database من V1 إلى V8، واختبار upgrade لقاعدة مطبّق عليها V1–V7 ثم V8.
+- الاختبار على PostgreSQL 16 وFlyway 10.20.1 المستخدمين في Backend CI.
+- لا يتضمن هذا PR permission mapping أو Audit Log أو bootstrap أو method security أو Controllers أو BFF أو UI.
+
+قواعد الأمان وعدم التراجع:
+- لا تعِد كتابة V1–V7 ولا تغيّر محتوى أي مصدر قائم أو hashes الخاصة بملفات V1–V7.
+- لا تستخدم `EDITOR` في أي statement أو seed أو FK أو mapping قبل اكتمال transaction التي أضافتها ونجاح commit. يجب أن يقتصر V8 على إضافة قيمة enum فقط.
+- PostgreSQL يسمح بإضافة enum value داخل transaction على الإصدار المستهدف، لكن لا يسمح باستخدام القيمة الجديدة قبل commit الخاص بإضافتها.
+- إضافة قيمة enum غير قابلة للتراجع بعملية `DROP VALUE` عادية في PostgreSQL؛ لذلك V8 migration غير قابلة للتراجع ولا يُنشأ لها down-migration. إذا ظهر احتياج لاحق للتراجع عن استعمال الدور، يكون ذلك بتغيير forward متوافق أو باستعادة نسخة احتياطية وفق خطة منفصلة، وليس بحذف قيمة enum.
+- هذا القيد مقبول كقرار معروف ومقصود للبيئة المحلية في هذه المرحلة، ويجب تسجيله قبل التنفيذ.
+- يجب تشغيل generator لتحديث migrations وlock وفق آلية المشروع؛ لا تضف migration يدويًا وتتجاوز `generate-migrations.py`.
 - راجع diff الناتج وhash lock، وشغّل `--check` قبل commit.
-- أضف اختبارًا يثبت وجود EDITOR بعد migrate.
-- لا تغير default التسجيل العام من CUSTOMER.
+- اختبر وجود `EDITOR` بعد V8، وتأكد أن التسجيل العام ما زال يعيّن `CUSTOMER`.
 
 ### 3.4 جداول الصلاحيات المقترحة
 
@@ -98,11 +116,13 @@ ALTER TYPE store.user_role ADD VALUE IF NOT EXISTS 'EDITOR';
 - الاختبارات تثبت أن INSERT ينجح وأن UPDATE/DELETE مرفوضان.
 - احتفظ بآلية retention/legal hold فقط بقرار منفصل؛ لا تضف حذفًا صامتًا.
 
-### 3.6 Migration V9 المقترحة للصلاحيات والتدقيق
+### 3.6 فصل permission mapping وAudit Log عن V8
 
-بعد نجاح V8 في بيئة نظيفة وبيئة ترقية، يمكن أن تتضمن V9 جداول permission mapping وجدول audit log append-only. لا تستخدم `EDITOR` في seed أو FK أو بيانات صلاحيات قبل أن تكون V8 قد اكتملت في إصدار سابق.
+تُنفذ جداول permission mapping وAudit Log append-only في PR منفصل بعد نجاح V8 في بيئة نظيفة وبيئة ترقية.
 
-V9 لا تُكتب قبل حسم شكل الجداول ومصدر schema immutable، ويجب أن تحافظ على hashes V1–V8 وتضيف migration جديدة فقط. أعداد الجداول والأعمدة المتوقعة في CI يعاد احتسابها من PostgreSQL بعد التصميم النهائي، ولا نخمنها هنا.
+لا يتضمن PR الأول أي permission mapping أو audit schema أو seed يستخدم `EDITOR`. يجب أن تكون V8 قد اكتملت ونجح commit الخاص بها قبل أن تستخدم أي migration لاحقة قيمة `EDITOR`.
+
+أي migration لاحقة يجب أن تحافظ على hashes V1–V8 وتضيف migration جديدة فقط. لا تُحدد أعداد الجداول والأعمدة المتوقعة في CI قبل اعتماد التصميم النهائي والتحقق منها على PostgreSQL.
 
 ## 4. Permission model وmethod security
 
@@ -153,6 +173,8 @@ V9 لا تُكتب قبل حسم شكل الجداول ومصدر schema immutab
 ## 5. BFF sessions وrefresh وrevocation
 
 ### 5.1 التدفق المقترح
+
+واجهة الإدارة `/admin` جزء من تطبيق Next.js الحالي، وليست تطبيقًا منفصلًا. تستخدم الواجهة Next.js route handlers على نفس origin لتنفيذ BFF session.
 
 1. المتصفح يرسل بيانات الدخول إلى Next.js route handler على نفس origin.
 2. Next.js server يتصل بـ Backend عبر server-to-server channel.
@@ -271,13 +293,14 @@ V9 لا تُكتب قبل حسم شكل الجداول ومصدر schema immutab
 
 ### 9.4 Database / Migration
 
-- clean database: V1..V8 تنفذ بنجاح.
-- upgrade database: V1..V7 ثم V8.
+- clean database: V1..V8 تنفذ بنجاح على PostgreSQL 16 باستخدام Flyway 10.20.1.
+- upgrade database: قاعدة مطبّق عليها V1–V7 ثم V8 تنجح.
 - rerun Flyway لا يكرر أو يفسد.
-- EDITOR موجود بعد V8.
+- محتوى وhashes V1–V7 لم تتغير.
+- `EDITOR` موجود بعد commit الخاص بـ V8، ولا يُستخدم قبل ذلك.
+- لا يوجد down-migration لـ V8؛ إضافة enum value غير قابلة للإزالة مباشرةً. هذا قرار مقبول للبيئة المحلية ومسجل في الخطة.
 - التسجيل العام ما زال CUSTOMER.
-- permissions mapping unique وreferential integrity.
-- DB permissions/trigger تمنع تعديل audit rows.
+- اختبارات permission mapping وAudit Log تُنفذ مع PR المرحلة المنفصلة، وليس ضمن اختبارات نطاق V8 الأول.
 
 ## 10. ما الذي يعمل في Backend CI فعلًا؟ [GH]
 
