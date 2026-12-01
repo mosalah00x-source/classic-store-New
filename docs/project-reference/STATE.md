@@ -3,7 +3,7 @@
 **Repository:** mosalah00x-source/classic-store-New
 **Branch:** docs/project-reference (canonical documentation branch; documentation-only updates are committed directly without a PR)
 **Last updated:** 2026-12-01
-**Basis:** live GitHub review on 2026-12-01; canonical working rules adopted in commit `354972b63218727f47ada501b5b0d8e5b616d05c`. PR #34 exact Merge-SHA push CI remains [UNV].
+**Basis:** live GitHub review on 2026-12-01; canonical working rules adopted in commit `354972b63218727f47ada501b5b0d8e5b616d05c`. PR #34 exact Merge-SHA push CI is verified success: frontend-ci Run #135 / [46632869665](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46632869665) on exact Merge SHA `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`.
 
 > This file is the single entry point for every session. Read it first, then `tasks/REGISTER.md`, then the latest entry in `tasks/RECONCILIATION-LOG.md`. Do not duplicate REGISTER content here. Follow [WORKING-RULES.md](./WORKING-RULES.md), Rule R-01, for every unfinished-task handoff.
 
@@ -22,13 +22,13 @@
 ## Next step (one task at a time)
 1. Await PO review of [Draft PR #38](https://github.com/mosalah00x-source/classic-store-New/pull/38). Exact-Head backend-ci Run #200 / `46649124579` is success on `9f0927025bc999ab7f8ea445da947174e45c72fd`; clean V1–V8, V1–V7 → V8 upgrade, Flyway reruns, generator/hash checks, API lint, and backend Maven verify all passed. Keep PR #38 Draft until the PO separately authorizes Ready; merge also requires explicit PO approval. Any subsequent commit requires a new exact-Head CI verification.
 2. Resolve the archived-category visibility decision (navigation menu, homepage category grid, catalog filters) with the PO before ADM-4.
-3. Keep PR #34 / OPS-007 exact Merge-SHA push CI (`d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`) open as [UNV]; if an exact push run becomes visible in Actions, record its URL and verify the SHA. This external evidence item does not block ADM-1 review.
+3. PR #34 / OPS-007 exact Merge-SHA CI is closed as an evidence gap: push Run #135 / `46632869665` completed success on exact Merge SHA `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`; frontend job and all five gates passed.
 4. Collect pending Visual QA evidence in one later session: Mega Menu, homepage Dark mode, and mobile 390×844. Keep all pending QA rows open until actual evidence is supplied.
 
 ## Waiting on PO
 - No further PO authorization is needed to begin the single approved V8 implementation PR. PO approval is still required before changing the PR from Draft to Ready or merging it; no later PR is authorized.
 - Decide whether archived categories disappear from the navigation menu, homepage category grid, and catalog filters; this decision is required before ADM-4.
-- PR #34 / OPS-007 exact Merge-SHA push CI remains [UNV] for `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`; this external evidence item does not by itself block the next task.
+- PR #34 / OPS-007 exact Merge-SHA CI is verified success by push Run #135 / `46632869665`; no further action is waiting on this item.
 - Visual QA remains open for the pending storefront states/screens; FE-011 is Merged, not Done, until its applicable QA/acceptance gates are closed.
 
 ## Open items (pointers only)
