@@ -69,11 +69,11 @@
 - PR: https://github.com/mosalah00x-source/classic-store-New/pull/39
 - Branch: `backend/adm-1-v9-permissions-audit-schema`
 - Base: `BackendApp` at `e761928f34d3419b1b0ccf1dcc6267e00300dba8`.
-- Initial PR Head SHA: `61133910eb547e4e046498f0b4f157874b4c77e2`.
+- Current PR Head SHA: `fc7913e78534bd27927f67b9417cf7e7d3b6af66` (initial Head `61133910eb547e4e046498f0b4f157874b4c77e2`).
 - PR opened Draft; no Ready or Merge.
 - Changed files (6): backend-ci workflow, db-source.lock, V9 source, migration generator, application.yml, generated V9 migration. All are within the authorized allowlist.
 - V9 source pin: commit `24be4b52bb5888e705f39e45d271c2377890a39f`; source SHA256 `6af7882593da3e41d533842423fd9028a05f9b68902326674f2c926fed01dcc0`.
 - Application DB username: config placeholder `JDBC_USER`, default `postgres`; no separate Flyway user configured. CI Flyway username `postgres`. No passwords/secrets were read or printed. Runtime environment overrides remain unknown.
 - `spring.flyway.group=false` explicitly configured; all CI Flyway invocations set `-group=false`.
-- **Verification status:** CI result not yet confirmed [UNV]. Do not mark implementation complete or request Ready.
+- **Verification status:** Run #202 and #203 failed at `generate-migrations.py --check` due an incorrect manually entered V9 migration hash in db-source.lock. Run #203 diff identified generator hash `ffafc365d1f10ed2c5aca7d1c0bde9bb35b75c9251c3804f6071c89d6e80762d`; lock corrected. Run #204 (`46657722135`) is in progress on exact current Head SHA `fc7913e...` [UNV]. Do not mark implementation complete or request Ready.
 - **R-01:** Done — branch and Draft PR created within scope. Remaining — inspect workflow run, generator output, clean/upgrade/rerun, audit UPDATE/DELETE/TRUNCATE rejection, and exact file allowlist. Waiting — CI evidence. Next — verify backend-ci on exact PR Head SHA, fix only within allowlist if required, keep PR Draft.
