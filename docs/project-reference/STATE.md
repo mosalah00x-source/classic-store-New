@@ -19,7 +19,7 @@
 - `docs/project-reference` remains the canonical docs branch; docs PRs target it.
 
 ## Next step (one task at a time)
-1. **PR #35 — F8 / FE-011**: obtain PO decision on scope. Current Draft diff exceeds the register's empty-JSON-in-`catalog-api.ts` scope; do not broaden implementation silently. If scope is accepted/narrowed, continue review on the exact current Head SHA and rerun CI after any changes.
+1. **PR #35 — F8 / FE-011**: scope expansion is PO-approved. Verify mock `showcase` behavior with `API_BASE_URL=https://example.invalid`; add a valid non-OK JSON error-message preservation test or remove that claim from the PR description; then rerun all five CI gates on the exact new Head SHA. Keep PR Draft; do not merge.
 2. **PR #34 — ENV-01** remains merged; OPS-007 is recorded as Merged. Verify `frontend-ci` push CI on exact Merge SHA `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`. This remains open and does not block PR #35.
 3. After exact Merge-SHA CI for #34 is verified, update OPS-007's CI field and complete its close-out.
 4. **ADM-1 plan review** (`ADM-1-plan.md`): no implementation before written PO approval.
@@ -27,7 +27,7 @@
 ## Waiting on PO
 - No Ready/merge action remains for PR #34: GitHub already reports it merged. The PO's confirmation in this session is post-merge confirmation.
 - Exact Merge-SHA push CI evidence for PR #34 is still required before its close-out is complete; this does not block PR #35.
-- PR #35: PO decision on whether FE-011 stays limited to empty JSON in `catalog-api.ts` or is explicitly expanded to Product Detail/network failures. PR remains Draft; no Ready/merge action.
+- PR #35: scope expansion approved by PO. The two acceptance conditions above remain open. PR remains Draft; no Ready/merge action.
 - Written approval before any ADM-1 implementation.
 - Visual QA and an approval comment per merged PR (FE-001 to FE-009, DOC-001 to DOC-005 are Merged, none is Done).
 
