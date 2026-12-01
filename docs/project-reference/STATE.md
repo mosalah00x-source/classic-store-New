@@ -75,5 +75,13 @@
 - V9 source pin: commit `24be4b52bb5888e705f39e45d271c2377890a39f`; source SHA256 `6af7882593da3e41d533842423fd9028a05f9b68902326674f2c926fed01dcc0`.
 - Application DB username: config placeholder `JDBC_USER`, default `postgres`; no separate Flyway user configured. CI Flyway username `postgres`. No passwords/secrets were read or printed. Runtime environment overrides remain unknown.
 - `spring.flyway.group=false` explicitly configured; all CI Flyway invocations set `-group=false`.
-- **Verification status:** Run #202 and #203 failed at `generate-migrations.py --check` due an incorrect manually entered V9 migration hash in db-source.lock. Run #203 diff identified generator hash `ffafc365d1f10ed2c5aca7d1c0bde9bb35b75c9251c3804f6071c89d6e80762d`; lock corrected. Run #204 (`46657722135`) is in progress on exact current Head SHA `fc7913e...` [UNV]. Do not mark implementation complete or request Ready.
+- **Verification status:** Run #202 and #203 failed at `generate-migrations.py --check` due an incorrect manually entered V9 migration hash in db-source.lock. Run #203 diff identified generator hash `ffafc365d1f10ed2c5aca7d1c0bde9bb35b75c9251c3804f6071c89d6e80762d`; lock corrected. Run #204 (`46657722135`) has `verify migrations` success on exact current Head SHA `fc7913e78534bd27927f67b9417cf7e7d3b6af66`; `api-lint` success; `backend` Maven verify still in progress [UNV]. Do not mark implementation complete or request Ready.
 - **R-01:** Done — branch and Draft PR created within scope. Remaining — inspect workflow run, generator output, clean/upgrade/rerun, audit UPDATE/DELETE/TRUNCATE rejection, and exact file allowlist. Waiting — CI evidence. Next — verify backend-ci on exact PR Head SHA, fix only within allowlist if required, keep PR Draft.
+
+
+### Run #204 partial verification update
+- Exact Head SHA: `fc7913e78534bd27927f67b9417cf7e7d3b6af66`.
+- `verify migrations`: completed success. Generator check, hash tamper, clean V1..V9, Flyway rerun, schema/seed invariants, V1..V8 upgrade to V9, username check, and UPDATE/DELETE/TRUNCATE rejection tests all succeeded.
+- `api-lint`: success.
+- `backend`: Maven verify in progress [UNV].
+- Run URL: https://github.com/mosalah00x-source/classic-store-New/actions/runs/46657722135
