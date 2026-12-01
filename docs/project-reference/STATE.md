@@ -2,25 +2,27 @@
 
 **Repository:** mosalah00x-source/classic-store-New
 **Branch:** docs/project-reference (canonical documentation branch; documentation PRs target it)
-**Last updated:** 2026-11-30
-**Basis:** repo snapshot at commit `68d25a4` (RECONCILIATION-LOG entries up to 2026-11-29). Live GitHub state not re-read for this update, so open-PR states below are [UNV] until checked.
+**Last updated:** 2026-12-01
+**Basis:** live GitHub verification on 2026-12-01; PR #34 Head and Run #134 checked against the exact Head SHA.
 
-> This file is the single entry point for every session. Read it first, then `tasks/REGISTER.md`, then the latest entry in `tasks/RECONCILIATION-LOG.md`. Do not duplicate REGISTER content here.
+> This file is the single entry point for every session. Read it first, then `tasks/REGISTER.md`, then the latest entry in `tasks/RECONCILIATION-LOG.md`. Do not duplicate REGISTER content here. Follow [WORKING-RULES.md](./WORKING-RULES.md), Rule R-01, for every unfinished-task handoff.
 
 ## Last completed step
+- FE-021 closed by explicit PO decision: retain the application's 8 homepage category cards as an intentional deviation; prototype is 5 cards, and its card categories differ from the 9 showcase categories. No code change or PR. Live counts confirmed by PO: localhost:8000 = 5; localhost:3000/ar = 8. DB-011's 9 are subcategories, not homepage cards.
+- PR #34 ENV-01: code inspection confirms `API_BASE_URL` is the base prefix and catalog paths `/products` and `/categories` are appended by the frontend. Example value changed to `https://example.invalid` in commit `9ffedc0aa93b6d2a15b2272762437d3459bb2970`.
+- PR #34 Head `9ffedc0aa93b6d2a15b2272762437d3459bb2970` passed frontend-ci Run #134 / `46461273868`; Install, Lint, Typecheck, Unit tests and Production build all completed successfully on that exact SHA.
 - PR #33 (DOC-03, post-merge close-out of PR #31) merged; Merge SHA `96749df9a844d7ca4d9fbe49abc74085ebbeb9ce`, CI Run `45182414145` success on that SHA.
-- Decision recorded: `docs/project-reference` is the canonical docs branch; docs PRs target it. CI coverage for that base is a separate gate before merge.
-- PR #31 recorded as Merged (`67dbd343185742c30ecb5d65eca939bd0efb9d68`). Merge-SHA CI result for Run #186 still to confirm on GitHub.
+- `docs/project-reference` remains the canonical docs branch; docs PRs target it.
 
 ## Next step (one task at a time)
-1. **PR #34 — ENV-01** (`frontend/.env.example`, Draft, base FrontendApp) [UNV]: review variables against the code, confirm the `.gitignore` exception, confirm CI on the exact Head SHA, then PO decides merge.
-2. **PR #35 — F8 / FE-011** (empty-JSON handling in `catalog-api.ts`, Draft, base FrontendApp) [UNV]: same flow.
-3. **FE-021** (home categories limit): waiting for PO decision, 8 (current code slice) or 9 (prototype).
+1. **PR #34 — ENV-01** is technically validated and Head CI is green; await PO instruction to mark Ready and merge. Do not change PR state or merge before that instruction.
+2. After #34 is merged, verify CI on its exact Merge SHA, then update OPS-007 and add the required post-merge record.
+3. **PR #35 — F8 / FE-011**: begin its review only after #34 close-out, using the same exact-Head and Merge-SHA discipline.
 4. **ADM-1 plan review** (`ADM-1-plan.md`): no implementation before written PO approval.
 
 ## Waiting on PO
-- Decision on FE-021 (8 or 9 home categories).
-- Merge decisions for PR #34 and PR #35 after review.
+- PR #34: explicit instruction to mark Ready and merge after review; no PR state transition or merge has been made.
+- PR #35: review and subsequent merge decision after #34 close-out.
 - Written approval before any ADM-1 implementation.
 - Visual QA and an approval comment per merged PR (FE-001 to FE-009, DOC-001 to DOC-005 are Merged, none is Done).
 
@@ -30,6 +32,7 @@
 - QA-001 to QA-004: screenshots pending.
 
 ## Session rules
+- Follow [WORKING-RULES.md](./WORKING-RULES.md), especially R-01 unfinished-task handoff.
 - Read state from GitHub, not from chat memory.
 - Do not reopen closed tasks unless a new change affects them.
 - Do not edit `FrontendApp` directly; do not merge without PO approval.
