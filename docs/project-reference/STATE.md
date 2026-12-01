@@ -105,3 +105,10 @@
 - CI guard test performs an INSERT first, then requires the custom append-only error text for UPDATE, DELETE and TRUNCATE, and verifies the inserted row remains. It checks the message text, not SQLSTATE.
 - Application datasource default username and Flyway CI username are both `postgres`; this is a superuser in the current local/CI setup. Triggers are not tamper-proof against a superuser/table owner. New pre-deployment least-privilege runtime DB user requirement recorded in ADM-1-plan.md §3.7.
 - No PR file, PR state, or branch was changed in this review. No Ready/Merge action.
+
+
+### PO decision on PR #39 allowlist exception and Ready
+- Accepted exception: `backend/src/main/resources/application.yml` (`spring.flyway.group: false`). Classification is **5 allowlist matches + 1 PO-accepted exception**.
+- PR #39 description records the exception. PO authorized Ready; PR is now Ready for review, not merged.
+- PO will merge personally using Create a merge commit only. Await exact Merge-SHA push CI and generator check after merge; do not delete branch before both pass.
+- V10 open items recorded in ADM-1-plan.md §3.8. BE-008 remains In progress.
