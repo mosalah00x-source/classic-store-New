@@ -7,6 +7,7 @@ working-tree copy is accepted as the source of truth.
 from __future__ import annotations
 
 import argparse
+import difflib
 import hashlib
 import re
 import subprocess
@@ -296,7 +297,15 @@ def check_outputs(migrations: dict[str, str], lock: str) -> None:
         actual = path.read_text(encoding="utf-8")
         if actual != expected:
             raise ValueError(f"Generated migration differs from pinned source: {path}")
-    if not LOCK_PATH.exists() or LOCK_PATH.read_text(encoding="utf-8") != lock:
+    actual_lock = LOCK_PATH.read_text(encoding="utf-8") if LOCK_PATH.exists() else ""
+    if actual_lock != lock:
+        diff = "".join(difflib.unified_diff(
+            actual_lock.splitlines(keepends=True),
+            lock.splitlines(keepends=True),
+            fromfile="backend/db-source.lock",
+            tofile="regenerated lock",
+        ))
+        print(diff, file=sys.stderr)
         raise ValueError("backend/db-source.lock does not match regenerated source and migration hashes")
     print("Verified pinned V1-V7, V8 and V9 sources and all 9 migration SHA-256 values.")
 
