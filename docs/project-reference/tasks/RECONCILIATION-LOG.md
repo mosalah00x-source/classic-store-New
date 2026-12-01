@@ -315,3 +315,25 @@ At comparison time the canonical records included the expanded evidence sections
 
 - Added `docs/project-reference/WORKING-RULES.md` with the supplied R-01 text. Added a pointer to it in `STATE.md` and refreshed the session handoff sections.
 - This entry is the single reconciliation entry for this session. PR #35 and other tasks were not modified or reviewed.
+
+
+## 2026-12-01 — PR #34 merge and PO confirmation
+
+### Verified GitHub facts [GH]
+
+- PR #34 is Closed/Merged, base `FrontendApp`, head branch `frontend/env-01-example`, Head SHA `9ffedc0aa93b6d2a15b2272762437d3459bb2970`, Merge SHA `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`.
+- GitHub reports merge time **2026-12-01 11:04:22 UTC**. The PR changed only `frontend/.env.example`.
+- The merged file contains `API_MOCKING=true`, `API_MOCK_SCENARIO=showcase` and `API_BASE_URL=https://example.invalid`; the merged `frontend/.gitignore` contains `.env*` followed by `!.env.example`.
+- Exact Head CI remains verified: frontend-ci Run #134 / [46461273868](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46461273868), successful on exact Head SHA; Install, Lint, Typecheck, Unit tests and Production build all passed.
+- The Merge-SHA workflow lookup returned no PR-triggered runs, and the available connector does not expose push-triggered workflow runs. Combined commit status also returned no status entries. Therefore exact Merge-SHA push CI is **[UNV]**, not passed and not failed.
+
+### PO confirmation [USER]
+
+- After the GitHub merge had already occurred, the PO stated: “انا اللي عملت PR #34 موافق على تحويله إلى Ready ودمجه”. This confirms authorship and approval of the PR, but chronologically it is a post-merge confirmation; it is not represented as a pre-merge Ready/merge authorization.
+- No Ready transition was possible or needed after GitHub already reported the PR merged. No PR state change or additional merge was performed in this session.
+
+### Documentation updates [GH]
+
+- Updated OPS-007 in `tasks/REGISTER.md` to **Merged**, recorded PR #34 and its exact Merge SHA, and retained Merge-SHA CI as [UNV] pending exact push-run evidence.
+- Updated `STATE.md` to remove the obsolete wait-for-Ready/merge instruction and make exact Merge-SHA push CI verification the next step.
+- PR #35 remains untouched. No application code or workflow was changed.
