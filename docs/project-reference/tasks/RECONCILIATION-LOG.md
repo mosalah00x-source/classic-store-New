@@ -713,3 +713,29 @@ The PO provided the following explicit executive authorization for one implement
 - PR #34 / OPS-007 Merge-SHA CI evidence gap is closed. OPS-007 remains Merged, not Done, unless its other Done gates are met.
 - Await PO review of PR #38; it remains Draft despite successful exact-Head Run #200. Ready/merge require separate PO approval.
 - Archived-category visibility remains open before ADM-4; pending storefront Visual QA remains open.
+
+
+## 2026-12-01 — PR #38 actual diff review before Ready (no PR changes)
+
+### PR state and review scope [GH]
+
+- Reviewed live PR #38 Files changed/patches and fetched full current contents of the generator, lock, workflow, V8 source and generated V8 migration.
+- PR remains Open/Draft; Head SHA `9f0927025bc999ab7f8ea445da947174e45c72fd`, base `BackendApp` at `96749df9a844d7ca4d9fbe49abc74085ebbeb9ce`. No PR files, branch refs, description, or PR state were changed in this review.
+
+### Findings against the four PO questions
+
+1. `V8__add_editor_role.sql` contains exactly one SQL statement: `ALTER TYPE store.user_role ADD VALUE IF NOT EXISTS 'EDITOR';`. No other line/statement is present. The separate source `backend/db/reference/Classic_Store_V8.sql` wraps that one statement in BEGIN/COMMIT; the generator strips the wrappers from the Flyway output.
+2. `backend/db-source.lock` adds only the V8 source pin fields, changes `migration_count` from 7 to 8, and adds the V8 migration hash. All seven V1–V7 hash lines are byte-for-byte unchanged in the diff.
+3. `generate-migrations.py` adds a separate V8 source pin/hash, V8-only SQL shape validation, V8 output, and explicit hard-coded expected hashes for all seven legacy migrations. It still regenerates V1–V7 from the original immutable source and rejects any changed legacy output hash. `.github/workflows/backend-ci.yml` retains the clean-database apply, idempotence rerun and invariant checks; updates the expected applied count from 7 to 8; checks EDITOR; and adds a separate V1–V7-to-V8 upgrade DB test using Flyway `-target=7`, followed by V8 and a rerun. The upgrade is additive, not a replacement for the clean test.
+4. Source-pin caveat confirmed from Git commit graph and generator code: `load_pinned_source` executes `git show <commit>:<path>`; the V8 source commit is `ba3169f71dcf72924b3772221f2c4bcb18d1d76c`, whose parent is exactly the PR base `96749df9a844d7ca4d9fbe49abc74085ebbeb9ce`. `db-source.lock` records the same commit/path/SHA but is generated from constants in the script; the script does not read the source pin from the lock. With a merge commit, the original V8 source commit remains an ancestor of the merge and is reachable from BackendApp. With squash, the new squashed commit does not preserve the original source commit as an ancestor; the source remains fetchable only if the original PR branch/ref is retained and the Git server permits fetching that object. If the branch is deleted or the object is no longer advertised/reachable, `git fetch origin <SHA>` and then `git show` can fail. Therefore this implementation is not guaranteed to remain generator-reproducible after squash merge.
+
+### Status / blocker
+
+- Findings 1–3 pass the requested content checks. Finding 4 is a real merge-strategy caveat; do not describe the source pin as unconditionally safe after squash.
+- No PR changes, no Ready transition, and no merge were performed. PR #38 remains Draft pending PO decision. Any corrective change requires a separately authorized approach and exact-Head CI rerun.
+- Reconciled `STATE.md` to record this caveat and remove stale PR #34 [UNV] statements; PR #34 exact Merge-SHA Run #135 / `46632869665` is already verified success. `REGISTER.md` was not changed because no task status changed.
+
+### Remaining / next step
+
+- PO decision required on how to make the V8 source pin robust across the intended merge strategy (or explicitly require merge-commit, not squash). Do not convert PR #38 to Ready until this is resolved and any required code change is tested on a new exact Head SHA.
+- Keep PR #38 Draft; no merge approval is implied.
