@@ -61,6 +61,12 @@ Documentation-only updates to canonical records under `docs/project-reference` a
 - Keep one full source of truth: `docs/project-reference/WORKING-RULES.md`.
 - Claude.ai and other assistants should use only a short pointer/operating summary, not a second full copy.
 
+### Immutable generator source commits — merge strategy
+- Any PR that adds or changes a source file pinned by commit SHA in `generate-migrations.py` must be merged using **Create a merge commit** only. Squash merge is prohibited because it does not preserve the pinned source commit as an ancestor of the target branch.
+- Do not delete the PR branch until a successful **Merge-SHA push CI** run has completed on the exact merge commit SHA and `generate-migrations.py --check` has passed on that merge SHA.
+- Record the merge strategy, exact Merge SHA, workflow run, and generator check result in the canonical task records.
+- A later change that makes source pinning independent of PR branch history requires separate PO authorization and its own PR; this rule does not authorize such a code change.
+
 ## 5. Frontend PR validation
 
 The five required frontend CI gates are: Install, Lint, Typecheck, Unit tests, and Production build.
