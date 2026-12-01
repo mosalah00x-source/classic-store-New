@@ -862,3 +862,21 @@ The PO provided the following explicit executive authorization for one implement
 - **Remaining:** create authorized branch, implement V9 under the exact allowlist, verify tests, open Draft PR.
 - **Waiting:** no Ready/Merge authorization; no scope expansion.
 - **Next:** create branch from current BackendApp HEAD and implement V9.
+
+
+## 2026-12-01 — PR #39 V9 implementation opened as Draft [UNV]
+
+- Created branch `backend/adm-1-v9-permissions-audit-schema` from `BackendApp` base SHA `e761928f34d3419b1b0ccf1dcc6267e00300dba8`.
+- Added immutable V9 SQL source in commit `24be4b52bb5888e705f39e45d271c2377890a39f`; source SHA256 `6af7882593da3e41d533842423fd9028a05f9b68902326674f2c926fed01dcc0`.
+- Added generated V9 migration, generator support, db-source.lock pin, explicit `spring.flyway.group=false`, and CI checks.
+- PR #39 opened Draft: https://github.com/mosalah00x-source/classic-store-New/pull/39
+- Initial Head SHA: `61133910eb547e4e046498f0b4f157874b4c77e2`.
+- Changed files are six and match the authorized allowlist.
+- Repository config finding: application uses `JDBC_USER` with default `postgres`; no separate Flyway user is configured. CI Flyway user is `postgres`. No secrets/passwords were read or emitted. Deployment overrides cannot be determined from repository files.
+- CI is not yet verified [UNV]. No completion claim; PR remains Draft.
+
+### R-01 handoff
+- **Done:** branch and Draft PR created under scoped authorization.
+- **Remaining:** verify generator --check, V1–V8 immutable hashes, clean V1..V9, upgrade V1..V8 to V9, Flyway rerun, explicit audit guard failures, and all CI jobs.
+- **Waiting:** PR workflow evidence.
+- **Next:** inspect backend-ci run for exact Head SHA `61133910eb547e4e046498f0b4f157874b4c77e2`; keep PR Draft and do not merge.
