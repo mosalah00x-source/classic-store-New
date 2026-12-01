@@ -19,9 +19,9 @@
 - `docs/project-reference` remains the canonical docs branch; docs PRs target it.
 
 ## Next step (one task at a time)
-1. **PR #34 — ENV-01** is merged; OPS-007 is recorded as Merged. Verify `frontend-ci` push CI on exact Merge SHA `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`. Do not infer success from Head Run #134.
-2. After exact Merge-SHA CI is verified, update OPS-007's CI field and complete its close-out record.
-3. **PR #35 — F8 / FE-011**: begin review only after #34 close-out, using exact-Head and Merge-SHA discipline.
+1. **PR #35 — F8 / FE-011**: obtain PO decision on scope. Current Draft diff exceeds the register's empty-JSON-in-`catalog-api.ts` scope; do not broaden implementation silently. If scope is accepted/narrowed, continue review on the exact current Head SHA and rerun CI after any changes.
+2. **PR #34 — ENV-01** remains merged; OPS-007 is recorded as Merged. Verify `frontend-ci` push CI on exact Merge SHA `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1`. This remains open and does not block PR #35.
+3. After exact Merge-SHA CI for #34 is verified, update OPS-007's CI field and complete its close-out.
 4. **ADM-1 plan review** (`ADM-1-plan.md`): no implementation before written PO approval.
 
 ## Waiting on PO
