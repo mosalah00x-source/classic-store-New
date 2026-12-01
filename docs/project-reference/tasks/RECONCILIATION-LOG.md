@@ -951,3 +951,13 @@ The PO provided the following explicit executive authorization for one implement
 - **Remaining:** PO review and explicit Ready authorization. Before any deployment, implement and test a dedicated least-privilege application DB user.
 - **Waiting:** PO decision. PR #39 remains Draft.
 - **Next:** review findings below; no Ready or Merge action by assistant.
+
+
+## 2026-12-01 — PO decision: PR #39 application.yml exception and Ready
+
+- PO explicitly accepts `backend/src/main/resources/application.yml` (`spring.flyway.group: false`) as a declared exception to the written allowlist. Correct classification: **5 files match the written allowlist; application.yml is one exception accepted by PO**. Do not describe all six as matching the allowlist.
+- PR #39 description updated to disclose this exception.
+- PO authorized marking PR #39 Ready for review after that description update. PR was then converted from Draft to Ready; no merge authorization was given. PO will merge personally using Create a merge commit only.
+- Merge remains conditional on checks for exact Head SHA `fc7913e78534bd27927f67b9417cf7e7d3b6af66`. After PO merge, verify backend-ci push on exact Merge SHA and `generate-migrations.py --check` before declaring branch deletion safe.
+- Added two V10 open items to ADM-1-plan.md: explicitly map each new permission to ADMIN; drop `ck_role_permissions_admin_roles` before enabling operational-role mappings.
+- BE-008 remains In progress. No merge or branch deletion performed.
