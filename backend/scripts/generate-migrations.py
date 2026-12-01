@@ -179,18 +179,18 @@ def generate() -> tuple[dict[str, str], str, dict[str, str]]:
     migrations: dict[str, str] = {}
     for index, name in enumerate(LEGACY_NAMES):
         content = (
-            "CREATE SCHEMA IF NOT EXISTS store;\\n\\n" if index == 0 else ""
-        ) + blocks[index] + "\\n"
+            "CREATE SCHEMA IF NOT EXISTS store;\n\n" if index == 0 else ""
+        ) + blocks[index] + "\n"
         if index == 6:
-            content += "\\n" + v7_note + "\\n"
+            content += "\n" + v7_note + "\n"
         if assigned[index]:
-            content += "\\n" + "\\n".join(assigned[index]) + "\\n"
-        if re.search(r"(?im)^\\s*(BEGIN|COMMIT);\\s*$", content):
+            content += "\n" + "\n".join(assigned[index]) + "\n"
+        if re.search(r"(?im)^\s*(BEGIN|COMMIT);\s*$", content):
             raise ValueError(f"Transaction wrapper leaked into {name}")
         migrations[name] = content
 
     if not migrations[LEGACY_NAMES[0]].startswith(
-        "CREATE SCHEMA IF NOT EXISTS store;\\n\\nCREATE EXTENSION IF NOT EXISTS pgcrypto;"
+        "CREATE SCHEMA IF NOT EXISTS store;\n\nCREATE EXTENSION IF NOT EXISTS pgcrypto;"
     ):
         raise ValueError("V1 must start with schema, then extensions, before objects")
 
@@ -208,10 +208,10 @@ def generate() -> tuple[dict[str, str], str, dict[str, str]]:
     if v8_blocks[0] != "ALTER TYPE store.user_role ADD VALUE IF NOT EXISTS 'EDITOR';":
         raise ValueError("V8 source must contain only the approved EDITOR enum addition")
     outside_v8 = BLOCK_RE.sub("", v8_source)
-    outside_v8 = re.sub(r"(?m)^\\s*--.*$", "", outside_v8)
+    outside_v8 = re.sub(r"(?m)^\s*--.*$", "", outside_v8)
     if outside_v8.strip():
         raise ValueError("Unexpected SQL outside the V8 transaction block")
-    migrations[V8_NAME] = v8_blocks[0] + "\\n"
+    migrations[V8_NAME] = v8_blocks[0] + "\n"
 
     hashes = {
         name: sha256(content.encode("utf-8"))
@@ -236,7 +236,7 @@ def generate() -> tuple[dict[str, str], str, dict[str, str]]:
         "migrations:",
         *[f"  {name}: {hashes[name]}" for name in NAMES],
     ]
-    lock = "\\n".join(lock_lines) + "\\n"
+    lock = "\n".join(lock_lines) + "\n"
     return migrations, lock, hashes
 
 def verify_hashes(migrations: dict[str, str], expected: dict[str, str]) -> None:
