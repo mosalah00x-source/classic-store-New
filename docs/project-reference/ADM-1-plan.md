@@ -18,31 +18,43 @@
 5. أرشفة التصنيف لا تحذف المنتجات ولا تفصلها عن التصنيف؛ تظل المنتجات ظاهرة في الكتالوج الكامل. لا يمكن أرشفة تصنيف أب وله أبناء نشطون؛ يجب أرشفة الأبناء أولًا.
 6. تتوقف إدارة الطلبات في ADM-7 على اكتمال أساس السلة والشحن والـ Checkout وإنشاء الطلب.
 7. **قرار PO مفتوح قبل ADM-4:** سلوك ظهور التصنيف المؤرشف في المنيو وشبكة الرئيسية وفلاتر الكتالوج؛ لا يُفترض سلوك قبل صدور القرار.
+8. PR V9 الأول يقتصر على قاعدة البيانات: جداول permissions وrole_permissions وaudit_events، وseed لصلاحيات ADMIN وEDITOR، وقيود append-only. يتأجل فرض الصلاحيات وربط أحداث التطبيق بـ Audit Log إلى ADM-2 مع أول Admin endpoints فعلية.
+9. ADMIN يملك جميع الصلاحيات العشر المعرفة في مصفوفة V9. EDITOR يملك PRODUCT_READ وPRODUCT_WRITE وPRODUCT_PUBLISH وCATEGORY_WRITE وPRICE_WRITE وINVENTORY_WRITE فقط. لا يملك PRODUCT_ARCHIVE أو USER_MANAGE أو AUDIT_READ أو SETTINGS_WRITE.
+10. OPERATIONS وWAREHOUSE وSUPPORT لا يحصلون على صلاحيات إدارية في V9. نموذج الصلاحيات يعتمد role mapping فقط، دون صلاحيات فردية للمستخدم.
+11. التحقق من الدور وحالة الحساب الحالية من قاعدة البيانات يتم على مسارات /admin/** فقط، وليس على كل طلبات التطبيق؛ التنفيذ مؤجل إلى ADM-2.
+12. سياسة الأحداث المستهدفة في ADM-2 تشمل العمليات الإدارية الناجحة، والدخول الناجح والفاشل، ورفض الوصول للمسارات الإدارية. يسجل IP لأحداث الدخول فقط، دون User-Agent. لا يوجد حذف تلقائي للأحداث.
+13. CATEGORY_ARCHIVE وصلاحيات الصور بندان مفتوحان، ولا يضاف لهما permission seed في V9.
+14. أي تغيير في صلاحيات EDITOR بعد دمج V9 يتطلب migration جديدة مثل V10؛ لا تعدّل V9 بعد الدمج.
+15. حماية audit_events تمنع UPDATE وDELETE وTRUNCATE بواسطة triggers. هذا ليس حماية مطلقة ضد مالك الجدول أو superuser، وهو حد معروف ومقبول للبيئة المحلية الحالية.
+16. actor_user_id وactor_ip في audit_events عمودان nullable. actor_user_id بلا FK أو بـ ON DELETE NO ACTION فقط؛ ممنوع CASCADE وSET NULL. تعطيل المستخدم هو المسار المعتمد بدل حذفه.
+17. يجب أن يشغّل Flyway كل migration في transaction مستقلة؛ group=false صراحةً. V9 تستخدم EDITOR في seed بعد commit V8.
+18. فحص هوية مستخدم التطبيق يكون قراءة فقط من ملفات الإعداد الموجودة في الريبو، مع تسجيل اسم المستخدم فقط. لا تطبع أو تسجل أي كلمة مرور أو سر.
 
-هذه القرارات توافق على اتجاه الخطة فقط، ولا تمثل موافقة على بدء التنفيذ. يلزم اعتماد مكتوب منفصل من PO على النسخة النهائية للخطة ونطاق أول PR قبل أي تنفيذ.
+هذه القرارات تشمل موافقة PO التنفيذية المحددة في القسم 12 أدناه لـ PR V9 فقط. لا تشمل Ready أو Merge أو ADM-2 أو أي نطاق آخر.
 
 ## 2. نطاق ADM-1
 
 ### داخل النطاق
+1. إضافة EDITOR إلى نموذج الأدوار عبر V8 — مكتمل في PR #38.
+2. PR V9 مستقل لإنشاء جداول permissions وrole_permissions وaudit_events، وseed المعتمد لـ ADMIN وEDITOR، وقيود append-only ضد UPDATE وDELETE وTRUNCATE.
+3. توثيق مصفوفة الصلاحيات وحدود ADMIN وEDITOR والأدوار التشغيلية.
+4. فحص قراءة فقط لهوية مستخدم قاعدة البيانات الفعلية من ملفات إعداد التطبيق في الريبو، وتسجيل اسم المستخدم فقط دون أي أسرار.
+5. تثبيت Flyway group=false صراحةً لضمان transaction مستقلة لكل migration.
 
-1. إضافة `EDITOR` إلى نموذج الأدوار مع الإبقاء على `ADMIN`, `OPERATIONS`, `WAREHOUSE`, `SUPPORT`.
-2. إضافة نموذج Permission mapping وربطه بالأدوار في مرحلة منفصلة بعد V8.
-3. حماية كل مسارات `/admin/**` وعمليات الإدارة حسب الصلاحية.
-4. تصميم Next.js BFF session باستخدام Cookie HttpOnly.
-5. CSRF وCORS وCookie policy لكل بيئة.
-6. Audit Log append-only في مرحلة منفصلة بعد V8.
-7. Bootstrap آمن لأول ADMIN، وإجبار تغيير كلمة المرور.
-8. اختبارات إيجابية وسلبية للصلاحيات والمصادقة والتدقيق.
+### مؤجل إلى ADM-2
+- تحميل role-permission mapping في Authentication.
+- فرض الصلاحيات على Service Methods وAdmin endpoints.
+- التحقق من الدور وحالة الحساب من DB على /admin/** فقط.
+- تسجيل أحداث التطبيق وربطها بـ Audit Log.
+- تسجيل الدخول الناجح والفاشل ورفض الوصول الإداري في Audit Log عبر التطبيق؛ والأحداث المرفوضة/الفاشلة التي تُسجل تستخدم transaction مستقلة.
 
-### خارج النطاق
+### خارج نطاق PR V9
+- Admin endpoints أو Controllers.
+- Spring Method Security أو Permission evaluator أو تعديل Authentication.
+- BFF أو UI أو Frontend.
+- CATEGORY_ARCHIVE وصلاحيات الصور؛ تظلان مفتوحتين دون seed في V9.
+- صلاحيات فردية للمستخدم أو منح إداري للأدوار التشغيلية.
 
-- لا تعديل على أدوار `OPERATIONS`, `WAREHOUSE`, `SUPPORT`.
-- لا Admin UI أو CRUD كامل؛ هذه مراحل ADM-2 وما بعدها.
-- لا رفع صور أو Storage Adapter implementation؛ التصميم موثق في ADMIN-0، والتنفيذ ضمن ADM-6.
-- لا موافقة مدير على تغييرات السعر؛ مؤجل.
-- لا تغيير في قاعدة بيانات الإنتاج أو بيانات حقيقية دون خطة migration وbackup معتمدة.
-- لا تغيير مزود التخزين السحابي.
-- لا JWT في المتصفح أو localStorage.
 
 ## 3. Migration plan — النسخة التالية V8
 
@@ -85,44 +97,70 @@ ALTER TYPE store.user_role ADD VALUE IF NOT EXISTS 'EDITOR';
 - راجع diff الناتج وhash lock، وشغّل `--check` قبل commit.
 - اختبر وجود `EDITOR` بعد V8، وتأكد أن التسجيل العام ما زال يعيّن `CUSTOMER`.
 
-### 3.4 جداول الصلاحيات المقترحة
+### 3.4 جداول الصلاحيات وseed المعتمدة لـ V9
 
-التصميم المفضل (يُراجع مع مصدر schema قبل التنفيذ):
-- `store.permissions`: permission_code unique، description.
-- `store.role_permissions`: role + permission FK أو mapping مضبوط، مع unique constraint.
-- لا تجعل أسماء الصلاحيات strings حرة بلا constraint.
-- يمكن أن يكون role enum حاليًا؛ لا تستبدله الآن بنظام roles ديناميكي دون سبب.
-- سجل أي تعديل على role-permission mapping في audit log.
+- `store.permissions`: `permission_code` مفتاح أساسي، و`description`.
+- `store.role_permissions`: `role` من `store.user_role` و`permission_code` FK إلى permissions، ومفتاح مركب/قيد unique على (`role`, `permission_code`).
+- قيد يسمح بالـ role mapping الإداري لـ ADMIN وEDITOR فقط في V9؛ لا mapping إداري لـ OPERATIONS أو WAREHOUSE أو SUPPORT.
+- لا توجد صلاحيات فردية للمستخدم في V9.
 
-### 3.5 Audit table المقترح
+Seed:
+| Permission | ADMIN | EDITOR |
+|---|---:|---:|
+| PRODUCT_READ | نعم | نعم |
+| PRODUCT_WRITE | نعم | نعم |
+| PRODUCT_PUBLISH | نعم | نعم |
+| PRODUCT_ARCHIVE | نعم | لا |
+| CATEGORY_WRITE | نعم | نعم |
+| PRICE_WRITE | نعم | نعم |
+| INVENTORY_WRITE | نعم | نعم |
+| USER_MANAGE | نعم | لا |
+| AUDIT_READ | نعم | لا |
+| SETTINGS_WRITE | نعم | لا |
 
-مثال مفاهيمي فقط — ليس migration جاهزًا:
+ADMIN يحصل على الصلاحيات العشر. EDITOR يحصل على الست المحددة بنعم فقط. هذه المصفوفة قرار PO ثابت بعد دمج V9؛ أي تغيير لاحق يحتاج migration جديدة مثل V10.
+
+بنود مفتوحة بلا seed:
+- CATEGORY_ARCHIVE.
+- صلاحيات الصور ضمن ADM-6.
+
+
+### 3.5 Audit table — schema في V9
 
 - `id` UUID أو bigint identity.
-- `actor_user_id` FK مناسب مع حفظ أثر actor عند تعطيل المستخدم.
-- `action` ثابت/مقيد.
-- `entity_type`, `entity_id`.
-- `occurred_at` timestamptz.
-- `correlation_id` أو request id.
-- `before_data` و`after_data` JSONB بعد تنقية الحقول الحساسة.
-- `metadata` JSONB محدود ومتحقق منه.
-- فهارس حسب actor/entity/time.
-- لا تخزن passwords أو tokens أو بيانات دفع حساسة.
+- `actor_user_id` nullable. إما بلا FK أو FK إلى `store.users(id)` مع `ON DELETE NO ACTION` (وهو السلوك الافتراضي). ممنوع `ON DELETE CASCADE` و`ON DELETE SET NULL` لأنهما قد يولدان DELETE/UPDATE على audit_events ويتعارضان مع append-only triggers.
+- الحسابات تُعطّل عبر `store.users.is_active` ولا تُحذف؛ هذا يحافظ على مرجع actor.
+- `actor_role` nullable عند غياب مستخدم معروف، ويستخدم `store.user_role` إن وجد.
+- `actor_ip` من نوع `inet` وnullable؛ يستخدم لأحداث الدخول فقط في ADM-2.
+- `action`، `entity_type`، `entity_id`، `occurred_at`، `correlation_id`، `before_data`، `after_data`، `metadata`.
+- لا أعمدة مخصصة لكلمات مرور أو tokens أو أسرار. بيانات الاختبار لا تحتوي أسرارًا.
+- فهارس على actor/entity/time حسب الاستعلامات المتوقعة.
 
-منع UPDATE/DELETE:
-- لا توجد endpoints للتعديل أو الحذف.
-- صلاحية DB الخاصة بالتطبيق لا تمنح UPDATE/DELETE على الجدول.
-- أضف trigger يمنع UPDATE/DELETE حتى لا يستطيع مسار application عارض تغيير السجل.
-- الاختبارات تثبت أن INSERT ينجح وأن UPDATE/DELETE مرفوضان.
-- احتفظ بآلية retention/legal hold فقط بقرار منفصل؛ لا تضف حذفًا صامتًا.
+#### Append-only guards
+- Trigger row-level يمنع UPDATE.
+- Trigger row-level يمنع DELETE.
+- Statement-level `BEFORE TRUNCATE` trigger يمنع TRUNCATE.
+- اختبارات SQL صريحة تثبت رفض العمليات الثلاث.
+- grants/revokes لا تُعتبر فصلًا أمنيًا إلا بعد إثبات اختلاف مستخدم التطبيق عن مستخدم Flyway.
+- الحماية ليست مطلقة ضد مالك الجدول أو superuser؛ هذا حد معروف ومقبول للبيئة المحلية الحالية.
+- لا حذف تلقائي للأحداث؛ retention/legal hold يحتاج قرارًا منفصلًا.
 
-### 3.6 فصل permission mapping وAudit Log عن V8
 
-تُنفذ جداول permission mapping وAudit Log append-only في PR منفصل بعد نجاح V8 في بيئة نظيفة وبيئة ترقية.
+### 3.6 فصل V9 عن ADM-2
 
-لا يتضمن PR الأول أي permission mapping أو audit schema أو seed يستخدم `EDITOR`. يجب أن تكون V8 قد اكتملت ونجح commit الخاص بها قبل أن تستخدم أي migration لاحقة قيمة `EDITOR`.
+PR V9 الأول يقتصر على schema وseed والقيود:
+- إنشاء permissions وrole_permissions.
+- seed لمصفوفة ADMIN/EDITOR المعتمدة.
+- إنشاء audit_events بأعمدة actor nullable وIP nullable.
+- حماية UPDATE وDELETE وTRUNCATE.
+- اختبارات migration وقيود Audit Log.
 
-أي migration لاحقة يجب أن تحافظ على hashes V1–V8 وتضيف migration جديدة فقط. لا تُحدد أعداد الجداول والأعمدة المتوقعة في CI قبل اعتماد التصميم النهائي والتحقق منها على PostgreSQL.
+لا يتضمن PR V9 فرض الصلاحيات أو ربط أحداث التطبيق أو Admin endpoints. تُنفذ هذه الوظائف في ADM-2 مع أول Admin endpoints فعلية.
+
+في ADM-2، العمليات الناجحة تُسجل ضمن transaction العملية الناجحة. الأحداث المرفوضة أو الفاشلة التي تقرر السياسة تسجيلها تستخدم transaction مستقلة حتى لا تختفي بسبب rollback للطلب الأصلي.
+
+أي migration لاحقة تحافظ على hashes V1–V9 وتضيف migration جديدة فقط. لا يُعدّل V9 بعد الدمج. يجب تشغيل Flyway مع `group=false` حتى تعمل V9 في transaction مستقلة بعد V8؛ يُثبت هذا الإعداد صراحةً في إعداد التطبيق والاختبارات.
+
 
 ## 4. Permission model وmethod security
 
@@ -167,6 +205,8 @@ ALTER TYPE store.user_role ADD VALUE IF NOT EXISTS 'EDITOR';
 | إدارة المستخدمين/الأدوار | USER_MANAGE (ADMIN فقط) |
 | قراءة Audit Log | ADMIN فقط؛ EDITOR لا يملك صلاحية القراءة |
 | إعدادات الموقع | SETTINGS_WRITE (ADMIN فقط) |
+
+التحقق من الدور وحالة الحساب الحالية من قاعدة البيانات يكون على مسارات `/admin/**` فقط، وليس على كل طلبات المتجر العامة. تفاصيل cache/invalidation تُحسم في ADM-2. V9 لا تنفذ هذا التحقق.
 
 مهم: المسارات المذكورة في OpenAPI لا تثبت وجود Controllers. في التنفيذ يجب عمل inventory فعلي لكل `/admin/**`، ومطابقة OpenAPI مع Controller + service + security test. أي route غير مدرج يجب أن يُمنع افتراضيًا حتى تصنيفه.
 
@@ -246,16 +286,16 @@ ALTER TYPE store.user_role ADD VALUE IF NOT EXISTS 'EDITOR';
 
 ## 8. Audit events المطلوبة مبدئيًا
 
-- Product created/updated/published/unpublished/archived/restored.
-- Category created/updated/archived.
-- Price changed (before/after مع العملة، بعد تنقية البيانات).
-- Inventory adjustment.
-- Role/permission changes.
-- Admin login/logout/session revoke.
-- Settings changes.
-- Upload metadata events عند وصول ADM-6.
+في ADM-2، تشمل السياسة:
+- العمليات الإدارية الناجحة.
+- تسجيل الدخول الناجح والفاشل.
+- رفض الوصول إلى مسارات الإدارة /admin/**.
+- IP لأحداث الدخول فقط، دون User-Agent.
+- لا كلمات مرور أو Tokens أو بيانات دفع حساسة.
+- allowlist لحقول before/after والـ metadata.
 
-لا تسجل payloads كاملة إذا احتوت بيانات شخصية أو أسرار. استخدم allowlist للحقول القابلة للتدقيق.
+العمليات الناجحة تُسجل ضمن transaction العملية نفسها. الأحداث المرفوضة أو الفاشلة التي تقرر السياسة تسجيلها تُسجل في transaction مستقلة حتى تبقى بعد rollback. PR V9 ينشئ schema فقط ولا يربط التطبيق بها.
+
 
 ## 9. الاختبارات المطلوبة
 
@@ -283,24 +323,24 @@ ALTER TYPE store.user_role ADD VALUE IF NOT EXISTS 'EDITOR';
 - route إداري جديد غير مصنف يُمنع افتراضيًا.
 - لا يمكن تجاوز الحماية باستدعاء service method مباشرةً من مسار آخر.
 
-### 9.3 Audit
+### 9.3 Audit — نطاق V9 وADM-2
 
-- العملية الإدارية الناجحة تنتج audit event واحدًا.
-- فشل العملية لا يسجل حدث نجاح زائف.
+في PR V9:
+- INSERT صالح ينجح.
+- UPDATE مرفوض باختبار SQL صريح.
+- DELETE مرفوض باختبار SQL صريح.
+- TRUNCATE مرفوض باختبار SQL صريح.
+- actor_user_id nullable وبلا cascade/SET NULL.
+- actor_ip nullable.
+- الجدول لا يحتوي أعمدة مخصصة لأسرار؛ وبيانات الاختبار بلا أسرار.
+
+في ADM-2:
+- تسجيل العمليات الإدارية الناجحة.
+- تسجيل الدخول الناجح والفاشل ورفض الوصول الإداري.
+- IP لأحداث الدخول فقط، دون User-Agent.
+- الأحداث الفاشلة/المرفوضة تستخدم transaction مستقلة.
 - event يحتوي actor/action/entity/time/correlation id.
-- UPDATE/DELETE على audit table يفشلان.
-- لا توجد أسرار أو password/token داخل audit record.
 
-### 9.4 Database / Migration
-
-- clean database: V1..V8 تنفذ بنجاح على PostgreSQL 16 باستخدام Flyway 10.20.1.
-- upgrade database: قاعدة مطبّق عليها V1–V7 ثم V8 تنجح.
-- rerun Flyway لا يكرر أو يفسد.
-- محتوى وhashes V1–V7 لم تتغير.
-- `EDITOR` موجود بعد commit الخاص بـ V8، ولا يُستخدم قبل ذلك.
-- لا يوجد down-migration لـ V8؛ إضافة enum value غير قابلة للإزالة مباشرةً. هذا قرار مقبول للبيئة المحلية ومسجل في الخطة.
-- التسجيل العام ما زال CUSTOMER.
-- اختبارات permission mapping وAudit Log تُنفذ مع PR المرحلة المنفصلة، وليس ضمن اختبارات نطاق V8 الأول.
 
 ## 10. ما الذي يعمل في Backend CI فعلًا؟ [GH]
 
@@ -320,7 +360,7 @@ ALTER TYPE store.user_role ADD VALUE IF NOT EXISTS 'EDITOR';
    - self-test لكشف العبث بالـ hash.
    - يطبق كل migrations على PostgreSQL نظيف باستخدام Flyway 10.20.1.
    - يتحقق من idempotency.
-   - يتحقق من عدد migrations والجداول والأعمدة وcitext invariants (القيم الحالية المتوقعة في workflow هي 7 migrations و32 جدولًا و251 عمودًا).
+   - يتحقق من عدد migrations والجداول والأعمدة وcitext invariants (القيم الحالية المتوقعة في workflow هي 9 migrations وعدد الجداول والأعمدة بعد احتساب V9 (تُثبت القيم الفعلية من PostgreSQL في CI)).
 2. `api-lint`
    - Node 22.
    - Redocly CLI 2.77.0 lint على `docs/api/openapi.yaml`.
@@ -330,7 +370,7 @@ ALTER TYPE store.user_role ADD VALUE IF NOT EXISTS 'EDITOR';
    - يشغل `./mvnw -B verify` داخل backend.
    - يستخدم Docker/Testcontainers حسب الاختبارات.
 
-**مهم:** هذه هي خطوات CI المعرفة في workflow، وليست إثباتًا أن ADM-1 قد نُفذ أو أن اختبارات ADM-1 موجودة. يجب تحديث أعداد migrations/tables/columns في CI عند إضافة V8 وجداول جديدة.
+**مهم:** هذه هي خطوات CI المعرفة في workflow، وليست إثباتًا أن ADM-1 قد نُفذ. عند إضافة V9 يجب تحديث أعداد migrations والجداول والأعمدة والتحقق من قيود audit_events.
 
 **فجوة تشغيلية:** workflow الحالي يستهدف `BackendApp` فقط. PR التوثيق الذي يستهدف BackendApp لا يشغّل backend-ci من أجل Markdown فقط؛ لأن path filters تستثني `docs/api/*.md` ولا تشمل `docs/project-reference/**`. إذا غيّر PR ملف OpenAPI أو `redocly.yaml` قد يعمل api-lint. لا تتوقع تشغيل backend job لمجرد إضافة docs Markdown. لا تتوقع تشغيل backend job لمجرد إضافة docs markdown.
 
@@ -505,3 +545,56 @@ Invoke-RestMethod http://localhost:8080/actuator/health
 - الوضع الحالي في PR #38 مقصود ومتوافق مع نمط تثبيت مصدر V1–V7: يقرأ generator مصدر V8 من commit محدد باستخدام `git show`.
 - لذلك يشترط دمج PR #38 باستخدام **Merge commit فقط**، ويُمنع Squash. يجب إبقاء فرع PR حتى نجاح Merge-SHA push CI على الـ Merge SHA نفسه، مع نجاح `generate-migrations.py --check` على ذلك الـ SHA.
 - **تحسين اختياري لاحق:** جعل تثبيت مصدر V8 مستقلًا عن تاريخ فرع PR (مثل نقل/تثبيت المصدر داخل تاريخ `BackendApp` بعد الدمج أو آلية مكافئة). هذا بند مفتوح غير منفذ، ولا يدخل في موافقة PR #38 الحالية؛ يتطلب تصميمًا ومراجعة وإذن PO منفصلًا وPR مستقلًا.
+
+
+## 12. نص الإذن التنفيذي الحرفي من PO — PR V9
+
+> قرارات PO النهائية على V9، والإذن التنفيذي:
+>
+> أوافق على التوصيات: الأدوار التشغيلية (OPERATIONS/WAREHOUSE/SUPPORT) بلا صلاحيات إدارية في V9؛ صلاحيات أدوار فقط؛ Audit policy في ADM-2 تشمل العمليات الإدارية الناجحة والدخول الناجح/الفاشل ورفض الوصول الإداري؛ IP لأحداث الدخول فقط بدون User-Agent؛ احتفاظ كامل بلا حذف تلقائي.
+>
+> السؤال 3: التحقق من الدور والحالة من DB على /admin/** فقط، ويُنفذ في ADM-2 وليس في PR V9.
+>
+> السؤال 7: الخيار ج، مصفوفة EDITOR كما في الخطة: PRODUCT_READ وPRODUCT_WRITE وPRODUCT_PUBLISH وCATEGORY_WRITE وPRICE_WRITE وINVENTORY_WRITE؛ ممنوع عليه PRODUCT_ARCHIVE وUSER_MANAGE وAUDIT_READ وSETTINGS_WRITE. ADMIN يملك الجميع.
+>
+> CATEGORY_ARCHIVE وصلاحيات الصور بندان مفتوحان بدون seed.
+>
+> أوافق على تنفيذ PR V9 فقط بالنطاق والشروط والممنوعات أدناه، بعد دمج التصحيحات الأربعة:
+> 1. `audit_events.actor_user_id` nullable، بلا FK أو FK بـ `ON DELETE NO ACTION` فقط؛ ممنوع CASCADE وSET NULL. `actor_ip` nullable لأحداث الدخول فقط.
+> 2. تأكيد Flyway `group=false` صراحةً وتسجيل أن كل migration تعمل في transaction مستقلة، لأن seed V9 يستخدم EDITOR بعد commit V8.
+> 3. فحص هوية مستخدم قاعدة البيانات من ملفات إعداد التطبيق في الريبو قراءةً فقط، وتسجيل اسم المستخدم فقط؛ ممنوع طباعة أي كلمة مرور أو سر في PR أو logs.
+> 4. لا أعمدة مخصصة لأسرار في audit_events، وبيانات الاختبار بلا أسرار.
+>
+> **الفرع:** `backend/adm-1-v9-permissions-audit-schema` من `BackendApp`. افتح PR واحدًا إلى `BackendApp` بحالة Draft.
+>
+> **الملفات المسموحة فقط:**
+> - مصدر قاعدة بيانات V9 مستقل جديد.
+> - `backend/scripts/generate-migrations.py` لدعم V9 فقط.
+> - `backend/db-source.lock` لإضافة مصدر V9 وhashes الجديدة فقط.
+> - `backend/src/main/resources/db/migration/V9__permissions_and_audit_schema.sql` الناتج من generator.
+> - `.github/workflows/backend-ci.yml` لتحديث عدد migrations والجداول والأعمدة وإضافة فحوص V9 فقط.
+> - `backend/src/main/resources/application.yml` لإثبات `spring.flyway.group: false` صراحةً.
+> - ملفات اختبارات migration وAudit database constraints فقط.
+>
+> **الممنوع:** تعديل مصادر أو ملفات أو hashes V1–V8؛ تعديل V8؛ تغيير مصفوفة ADMIN/EDITOR؛ إضافة CATEGORY_ARCHIVE أو صلاحيات الصور إلى seed؛ صلاحيات فردية؛ منح إداري للأدوار التشغيلية؛ SecurityConfig أو Method Security أو Permission evaluator أو Authentication أو Services أو Controllers؛ Admin endpoints؛ BFF أو UI أو Frontend؛ تسجيل أحداث التطبيق؛ تغيير التسجيل العام أو default CUSTOMER؛ down migration؛ وأي ملف خارج القائمة المسموحة.
+>
+> **شروط القبول:**
+> - clean PostgreSQL 16: تطبيق V1..V9 باستخدام Flyway 10.20.1.
+> - upgrade PostgreSQL 16: تطبيق V1..V8 ثم V9.
+> - Flyway rerun idempotent.
+> - hashes ومحتوى V1–V8 ثابتة تمامًا.
+> - `generate-migrations.py --check` وhash-tamper self-test ناجحان.
+> - seed مطابق للمصفوفة المعتمدة: ADMIN الصلاحيات العشر، EDITOR الصلاحيات الست فقط.
+> - UPDATE وDELETE وTRUNCATE على audit_events مرفوضة باختبارات PostgreSQL صريحة.
+> - actor_user_id nullable وبلا cascade/SET NULL؛ actor_ip nullable.
+> - Flyway group=false صراحةً، وكل migration في transaction مستقلة؛ توثيق الإعداد.
+> - فحص قراءة فقط لمستخدم التطبيق من ملفات الإعداد، ومقارنته بمستخدم Flyway؛ تسجيل اسم المستخدم فقط دون أي سر أو كلمة مرور.
+> - لا أعمدة مخصصة لأسرار في audit_events، وبيانات الاختبار بلا أسرار.
+> - backend-ci بكل الوظائف ناجح على Head SHA المطابق.
+> - بعد الدمج، push CI ناجح على Merge SHA نفسه، مع generator --check.
+>
+> **شروط التوقف:** توقف دون توسيع النطاق إذا تطلب الأمر تغيير V1–V8 أو hashes، أو ملفًا خارج القائمة، أو تعذر رفض TRUNCATE باختبار فعلي، أو تعذر فحص هوية مستخدم التطبيق من الإعدادات دون كشف سر، أو ظهرت حاجة لتغيير المصفوفة، أو فشل clean/upgrade/generator/CI.
+>
+> **استراتيجية الدمج:** Create a merge commit فقط؛ Squash ممنوع. لا Ready ولا Merge دون إذن PO منفصل. لا حذف للفرع قبل نجاح push CI على Merge SHA والتحقق من generator --check عليه.
+>
+> **حدود الإذن:** هذا الإذن لـ PR V9 واحد فقط. لا يشمل ADM-2 أو فرض الصلاحيات أو ربط أحداث التطبيق أو أي PR آخر. بعد التنفيذ افتح PR Draft فقط، وقدّم Head SHA وقائمة الملفات ونتائج الاختبارات وRun ID وسجل R-01. لا تحول PR إلى Ready ولا تدمجه.
