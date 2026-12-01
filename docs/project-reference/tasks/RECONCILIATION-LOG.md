@@ -358,3 +358,24 @@ At comparison time the canonical records included the expanded evidence sections
 ### PR #34 remains independent
 
 - Exact Merge-SHA push CI for PR #34 Merge SHA `d6c3949d2f0313e2f91ca994ae0b1c666c7f3db1` remains [UNV] because no run link/evidence was supplied in this session. This does not block the PR #35 review.
+
+
+## 2026-12-01 — PR #35 FE-011 scope decision and acceptance conditions
+
+### PO decision [USER]
+
+- PO approved expanding FE-011 beyond `catalog-api.ts` to include `product-detail-api.ts`, network-failure classification and missing-`API_BASE_URL` error classification.
+- Updated the FE-011 register description to match the approved scope. FE-011 remains `In review`; PR #35 remains Open/Draft. No Ready transition, merge, PR metadata edit or application-code edit was performed.
+
+### Code review evidence [GH]
+
+- PR #35 Head remains `812b3fc8d8b6da7cd4352c295d8cdcb8801dc1b0`; exact-Head frontend-ci Run #133 / [45170837047](https://github.com/mosalah00x-source/classic-store-New/actions/runs/45170837047) completed successfully. Job `frontend` and Install, Lint, Typecheck, Unit tests, Production build all succeeded on that exact SHA. This run does not validate any later Head.
+- Mock showcase behavior: in `catalog-api.ts`, `catalogRequest` checks `isCatalogMockEnabled` and constructs the mock URL via `new URL(path, apiBaseUrl())` before `handleCatalogMock`. With `API_BASE_URL=https://example.invalid`, URL construction is local and the mock handler returns the response; no `fetch` is reached. In `product-detail-api.ts`, `getProductDetail` returns `getShowcaseProductDetail(slug)` before evaluating `apiBaseUrl()`, and the showcase helper uses a fixed `https://catalog.invalid` mock URL. This is source-path evidence; no runtime test was executed in this review.
+- Missing-`API_BASE_URL` behavior is changed only on the non-mock path for Product Detail, and before mock dispatch in Catalog; the approved configured showcase value `https://example.invalid` is non-empty, so it does not trigger the missing-value branch.
+- The current `api-response.test.ts` does not assert that a valid non-OK JSON error payload preserves its `messageAr` for either API client. The PR body claims this behavior. Acceptance condition: add a test (preferably for both clients) or remove the claim from the PR description.
+
+### Remaining / next step
+
+- Two acceptance conditions remain open: (1) preferably add an automated showcase mock regression test that explicitly uses `API_BASE_URL=https://example.invalid` for the catalog path and confirms no network fetch; (2) cover valid error JSON/message preservation or correct the PR claim.
+- After any code/description change, re-read the new exact Head SHA and verify all five frontend CI gates on that SHA. PR #35 stays Draft; no merge.
+- PR #34 exact Merge-SHA CI remains [UNV] and independent of PR #35.
