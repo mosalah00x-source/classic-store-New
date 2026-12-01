@@ -831,3 +831,34 @@ The PO provided the following explicit executive authorization for one implement
 - **Remaining:** PO review of the proposed V9 plan diff; PO decisions on the remaining open permission boundaries.
 - **Waiting on:** PO approval of the plan diff and separate executive authorization before any V9 implementation.
 - **Next step:** review the proposed V9 plan diff in chat; only after PO approval publish the revised plan to docs/project-reference.
+
+
+## 2026-12-01 — PO final V9 authorization and four corrections
+
+### Approved decisions [USER]
+- PO approved option C for EDITOR: PRODUCT_READ, PRODUCT_WRITE, PRODUCT_PUBLISH, CATEGORY_WRITE, PRICE_WRITE, INVENTORY_WRITE. EDITOR is denied PRODUCT_ARCHIVE, USER_MANAGE, AUDIT_READ, SETTINGS_WRITE; ADMIN receives all ten permissions.
+- OPERATIONS, WAREHOUSE, SUPPORT receive no administrative permission mapping in V9. Role mapping only; no per-user permissions.
+- CATEGORY_ARCHIVE and image permissions remain open and unseeded.
+- Current role/account-state DB validation is scoped to /admin/** and deferred to ADM-2.
+- ADM-2 audit policy: successful admin operations, successful/failed login, rejected admin access; IP for login events only; no User-Agent; no automatic deletion.
+
+### Four technical corrections incorporated [USER]
+1. audit_events.actor_user_id nullable, no FK or FK with ON DELETE NO ACTION only; CASCADE and SET NULL prohibited. actor_ip nullable.
+2. Flyway group=false explicitly configured and recorded; each migration runs in its own transaction, allowing V9 EDITOR seed only after committed V8.
+3. App database username inspection is read-only from repository application config; record username only; never print/log password or secret.
+4. Audit schema has no secret-specific columns and test fixtures contain no secrets; this is not misrepresented as a schema-level secret-detection test.
+
+### Authorization [USER]
+- PO granted complete scoped executive authorization for one V9 database-schema PR only.
+- Verbatim authorization is stored in ADM-1-plan.md §12.
+- Plan commit: 0b89738c0afe11b5b3dd7232f9d69cfb2eb53332.
+- Plan Blob SHA: b0c2ada148d44d80a79b6fc80358f7e6b93b416a.
+- Branch: backend/adm-1-v9-permissions-audit-schema from BackendApp.
+- Draft PR only. No Ready, no Merge, no ADM-2, no scope expansion.
+- Required tests include clean V1..V9, upgrade V1..V8 then V9, Flyway rerun, immutable V1–V8 hashes, generator check/tamper test, explicit PostgreSQL rejection of UPDATE/DELETE/TRUNCATE, and database identity check without exposing secrets.
+
+### R-01 handoff
+- **Done:** incorporated PO corrections; recorded final decisions and verbatim authorization in ADM-1-plan.md; updated STATE and REGISTER.
+- **Remaining:** create authorized branch, implement V9 under the exact allowlist, verify tests, open Draft PR.
+- **Waiting:** no Ready/Merge authorization; no scope expansion.
+- **Next:** create branch from current BackendApp HEAD and implement V9.
