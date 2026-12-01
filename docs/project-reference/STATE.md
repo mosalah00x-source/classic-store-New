@@ -94,3 +94,14 @@
 - PR #39 remains Open / Draft / not merged. No Ready or Merge action was taken.
 - Six changed files exactly match the allowlist. Base `BackendApp` SHA remains `e761928f34d3419b1b0ccf1dcc6267e00300dba8`.
 - **Next:** PR is ready for PO review only. PO decides whether/when to mark Ready; merge requires separate PO action. Keep branch until exact Merge-SHA push CI and generator check after merge.
+
+
+### R-01 review follow-up — PR #39 source-level inspection
+
+- Reviewed actual V9 source, generated migration, lock, CI workflow, application config and PR changed-file list at Head SHA `fc7913e78534bd27927f67b9417cf7e7d3b6af66`; PR remains Draft and unchanged.
+- Generated V9 migration is byte-for-byte equal to the pinned V9 source transaction with BEGIN/COMMIT wrappers removed and one trailing newline.
+- The V9 lock hash correction commit is exactly one commit after the diagnostic-generator commit and changes exactly one file: `backend/db-source.lock`, one line added and one deleted (the V9 migration hash only). V1–V8 hash lines match BackendApp.
+- Six changed files: `.github/workflows/backend-ci.yml`, `backend/db-source.lock`, `backend/db/reference/Classic_Store_V9.sql`, `backend/scripts/generate-migrations.py`, `backend/src/main/resources/application.yml`, `backend/src/main/resources/db/migration/V9__permissions_and_audit_schema.sql`.
+- CI guard test performs an INSERT first, then requires the custom append-only error text for UPDATE, DELETE and TRUNCATE, and verifies the inserted row remains. It checks the message text, not SQLSTATE.
+- Application datasource default username and Flyway CI username are both `postgres`; this is a superuser in the current local/CI setup. Triggers are not tamper-proof against a superuser/table owner. New pre-deployment least-privilege runtime DB user requirement recorded in ADM-1-plan.md §3.7.
+- No PR file, PR state, or branch was changed in this review. No Ready/Merge action.
