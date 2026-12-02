@@ -961,3 +961,32 @@ The PO provided the following explicit executive authorization for one implement
 - Merge remains conditional on checks for exact Head SHA `fc7913e78534bd27927f67b9417cf7e7d3b6af66`. After PO merge, verify backend-ci push on exact Merge SHA and `generate-migrations.py --check` before declaring branch deletion safe.
 - Added two V10 open items to ADM-1-plan.md: explicitly map each new permission to ADMIN; drop `ck_role_permissions_admin_roles` before enabling operational-role mappings.
 - BE-008 remains In progress. No merge or branch deletion performed.
+
+
+## 2026-12-02 — PR #39 V9 merge close-out and ADM-2 handoff (R-01)
+
+### Verified GitHub evidence [GH]
+
+- PR #39: https://github.com/mosalah00x-source/classic-store-New/pull/39 — merged and closed.
+- Merge SHA: `1d51a796445d3326be002ff16d65468cfe72ae83`.
+- Merge commit has two parents: base `e761928f34d3419b1b0ccf1dcc6267e00300dba8`, PR Head `fc7913e78534bd27927f67b9417cf7e7d3b6af66`; merge method is Create a merge commit.
+- `BackendApp` ref points to this exact Merge SHA.
+- Push Run #205 / [46851640254](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46851640254) completed success on exact Merge SHA. Jobs `api-lint`, `verify migrations`, `backend`: all success.
+- `verify migrations` job log confirms `generate-migrations.py --check`, `--check --self-test`, 9 migrations validated, clean V1–V9, Flyway rerun, V1–V8 upgrade then V9, and UPDATE/DELETE/TRUNCATE rejection tests.
+- Branch refs were checked: V9 remains at Head SHA `fc7913e78534bd27927f67b9417cf7e7d3b6af66`; V8 remains at `9f0927025bc999ab7f8ea445da947174e45c72fd`. Both branch-retention gates are satisfied; branch deletion remains PO action. No branch was deleted by assistant.
+
+### Reconciliation / status decisions
+
+- DB-008 (V8 EDITOR enum migration): Merged, not Done.
+- DB-009 (V9 audit_events schema and DB append-only guards): Merged, not Done.
+- BE-008 remains In progress; V8/V9 schema work is merged, while ADM-2 application-level permission enforcement, admin endpoints, and application audit-event integration remain.
+- Pre-deployment runtime DB identity separation remains open: dedicated least-privilege runtime user distinct from Flyway/schema owner; INSERT allowed, UPDATE/DELETE/TRUNCATE denied on `store.audit_events`; test with actual runtime identity.
+- V10 follow-ups remain in ADM-1-plan.md §3.8.
+- Visual QA pending: Mega Menu, homepage Dark mode, mobile 390×844.
+
+### R-01 handoff
+
+- **Done:** exact Merge-SHA push CI and generator checks verified; STATE, REGISTER and this log updated.
+- **Remaining:** PO may delete V8/V9 branches; review ADM-2 plan only; Visual QA evidence remains pending.
+- **Waiting:** PO decisions on ADM-2 boundaries and runtime identity details before deployment.
+- **Next:** deliver ADM-2 review plan only. No branch, PR, code change, or implementation authorized.
