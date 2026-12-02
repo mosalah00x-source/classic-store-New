@@ -7,6 +7,7 @@ working-tree copy is accepted as the source of truth.
 from __future__ import annotations
 
 import argparse
+import difflib
 import hashlib
 import re
 import subprocess
@@ -20,6 +21,9 @@ EXPECTED_SOURCE_SHA256 = "a5c265bf2cda1c457dbe989994ef4314d3ff932472e65dbf190934
 V8_SOURCE_COMMIT = "ba3169f71dcf72924b3772221f2c4bcb18d1d76c"
 V8_SOURCE_PATH = "backend/db/reference/Classic_Store_V8.sql"
 EXPECTED_V8_SOURCE_SHA256 = "2ec6fe1a86a9b997b6828af3df0fee2200c1c5f318a1c93a922980eb64057d51"
+V9_SOURCE_COMMIT = "24be4b52bb5888e705f39e45d271c2377890a39f"
+V9_SOURCE_PATH = "backend/db/reference/Classic_Store_V9.sql"
+EXPECTED_V9_SOURCE_SHA256 = "6af7882593da3e41d533842423fd9028a05f9b68902326674f2c926fed01dcc0"
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION_DIR = ROOT / "backend/src/main/resources/db/migration"
 LOCK_PATH = ROOT / "backend/db-source.lock"
@@ -33,7 +37,9 @@ LEGACY_NAMES = [
     "V7__integrity_and_reservation_hardening.sql",
 ]
 V8_NAME = "V8__add_editor_role.sql"
-NAMES = [*LEGACY_NAMES, V8_NAME]
+V9_NAME = "V9__permissions_and_audit_schema.sql"
+NAMES = [*LEGACY_NAMES, V8_NAME, V9_NAME]
+EXPECTED_V8_MIGRATION_HASH = "b3cd24e17478419bc86285503217094feacc12cb91b91fcdc1b20a80d7673b89"
 EXPECTED_LEGACY_HASHES = {
     "V1__baseline_types_identity.sql": "8dcde370f5fa7801549755865985e930434100834054bf81fba3cfb060450575",
     "V2__catalog.sql": "08ff2e99ee95e2acd4e581c0cbc1d36507854a72862b54500085ceba7a4f10e8",
@@ -213,10 +219,33 @@ def generate() -> tuple[dict[str, str], str, dict[str, str]]:
         raise ValueError("Unexpected SQL outside the V8 transaction block")
     migrations[V8_NAME] = v8_blocks[0] + "\n"
 
+    v9_source_bytes = load_pinned_source(V9_SOURCE_COMMIT, V9_SOURCE_PATH)
+    v9_source_hash = sha256(v9_source_bytes)
+    if v9_source_hash != EXPECTED_V9_SOURCE_SHA256:
+        raise ValueError(
+            "Pinned V9 source SHA-256 mismatch: "
+            f"expected {EXPECTED_V9_SOURCE_SHA256}, got {v9_source_hash}"
+        )
+    v9_source = v9_source_bytes.decode("utf-8")
+    v9_blocks = [match.strip() for match in BLOCK_RE.findall(v9_source)]
+    if len(v9_blocks) != 1:
+        raise ValueError(f"Expected exactly 1 V9 BEGIN/COMMIT block, found {len(v9_blocks)}")
+    outside_v9 = BLOCK_RE.sub("", v9_source)
+    outside_v9 = re.sub(r"(?m)^\s*--.*$", "", outside_v9)
+    if outside_v9.strip():
+        raise ValueError("Unexpected SQL outside the V9 transaction block")
+    if "'EDITOR'" not in v9_blocks[0] or "CREATE TABLE store.permissions" not in v9_blocks[0]:
+        raise ValueError("V9 source must contain the approved EDITOR role mapping and permissions schema")
+    migrations[V9_NAME] = v9_blocks[0] + "\n"
+
     hashes = {
         name: sha256(content.encode("utf-8"))
         for name, content in migrations.items()
     }
+    if hashes[V8_NAME] != EXPECTED_V8_MIGRATION_HASH:
+        raise ValueError(
+            f"Immutable V8 migration hash changed: {hashes[V8_NAME]} != {EXPECTED_V8_MIGRATION_HASH}"
+        )
     for name, expected_hash in EXPECTED_LEGACY_HASHES.items():
         if hashes[name] != expected_hash:
             raise ValueError(
@@ -232,7 +261,10 @@ def generate() -> tuple[dict[str, str], str, dict[str, str]]:
         f"v8_source_commit: {V8_SOURCE_COMMIT}",
         f"v8_source_path: {V8_SOURCE_PATH}",
         f"v8_source_sha256: {v8_source_hash}",
-        "migration_count: 8",
+        f"v9_source_commit: {V9_SOURCE_COMMIT}",
+        f"v9_source_path: {V9_SOURCE_PATH}",
+        f"v9_source_sha256: {v9_source_hash}",
+        "migration_count: 9",
         "migrations:",
         *[f"  {name}: {hashes[name]}" for name in NAMES],
     ]
@@ -265,14 +297,23 @@ def check_outputs(migrations: dict[str, str], lock: str) -> None:
         actual = path.read_text(encoding="utf-8")
         if actual != expected:
             raise ValueError(f"Generated migration differs from pinned source: {path}")
-    if not LOCK_PATH.exists() or LOCK_PATH.read_text(encoding="utf-8") != lock:
+    actual_lock = LOCK_PATH.read_text(encoding="utf-8") if LOCK_PATH.exists() else ""
+    if actual_lock != lock:
+        diff = "".join(difflib.unified_diff(
+            actual_lock.splitlines(keepends=True),
+            lock.splitlines(keepends=True),
+            fromfile="backend/db-source.lock",
+            tofile="regenerated lock",
+        ))
+        print(diff, file=sys.stderr)
         raise ValueError("backend/db-source.lock does not match regenerated source and migration hashes")
-    print("Verified pinned V1-V7 and V8 sources and all 8 migration SHA-256 values.")
+    print("Verified pinned V1-V7, V8 and V9 sources and all 9 migration SHA-256 values.")
 
 def run_self_test(migrations: dict[str, str], hashes: dict[str, str]) -> None:
     for name, old, new in (
         (LEGACY_NAMES[0], "CREATE SCHEMA", "CREATE XCHEMA"),
         (V8_NAME, "EDITOR", "EDIT0R"),
+        (V9_NAME, "PRODUCT_READ", "PRODUCT_RE4D"),
     ):
         tampered = dict(migrations)
         tampered[name] = tampered[name].replace(old, new, 1)
@@ -294,7 +335,7 @@ def main() -> int:
             check_outputs(migrations, lock)
         else:
             write_outputs(migrations, lock)
-            print("Generated 8 Flyway migrations and backend/db-source.lock.")
+            print("Generated 9 Flyway migrations and backend/db-source.lock.")
         if args.self_test:
             run_self_test(migrations, hashes)
     except (OSError, subprocess.CalledProcessError, UnicodeError, ValueError) as error:
