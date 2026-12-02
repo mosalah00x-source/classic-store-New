@@ -2,7 +2,7 @@
 
 **Repository:** mosalah00x-source/classic-store-New
 **Branch:** docs/project-reference (canonical documentation branch; documentation-only updates are committed directly without a PR)
-**Last updated:** 2026-12-01
+**Last updated:** 2026-12-02
 **Task status snapshot:** DB-008 = `Merged` (not Done); BE-008 = `In progress`. `tasks/REGISTER.md` is the canonical task-status table.
 **Basis:** live GitHub review on 2026-12-01. PR #38 is merged to `BackendApp` at exact Merge SHA `e761928f34d3419b1b0ccf1dcc6267e00300dba8` (13:06:45 UTC); merge commit has two parents and pinned V8 source commit `ba3169f71dcf72924b3772221f2c4bcb18d1d76c` is an ancestor of the merge. Backend CI push Run #201 / [46652940802](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46652940802) completed `success` on that exact Merge SHA. All three jobs (`verify migrations`, `api-lint`, `backend`) succeeded. The `verify migrations` log confirms `generate-migrations.py --check`, pinned V1–V7/V8 sources and all eight migration hashes, hash-tamper self-tests, clean V1–V8 on PostgreSQL 16 / Flyway 10.20.1, Flyway idempotence, migration invariants, and V1–V7-to-V8 upgrade with EDITOR absent before V8 and present after, followed by an idempotent rerun. The branch-retention gates are satisfied; PO may now delete `backend/adm-1-v8-editor-role`.
 
@@ -112,3 +112,22 @@
 - PR #39 description records the exception. PO authorized Ready; PR is now Ready for review, not merged.
 - PO will merge personally using Create a merge commit only. Await exact Merge-SHA push CI and generator check after merge; do not delete branch before both pass.
 - V10 open items recorded in ADM-1-plan.md §3.8. BE-008 remains In progress.
+
+
+## PR #39 — V9 merged and post-merge verification closed — 2026-12-02
+
+- PR #39 is merged and closed: https://github.com/mosalah00x-source/classic-store-New/pull/39.
+- Merge method verified as Create a merge commit: Merge SHA `1d51a796445d3326be002ff16d65468cfe72ae83`, with two parents: base `e761928f34d3419b1b0ccf1dcc6267e00300dba8` and PR Head `fc7913e78534bd27927f67b9417cf7e7d3b6af66`.
+- `BackendApp` points to the exact Merge SHA. Backend CI push Run #205 / [46851640254](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46851640254) completed success on that exact SHA. Jobs `api-lint`, `verify migrations`, and `backend` all succeeded.
+- Run #205 `verify migrations` log explicitly confirms `python backend/scripts/generate-migrations.py --check` and `--check --self-test`; 9 migrations validated; clean V1–V9 apply; Flyway rerun is up to date; V1–V8 upgrade then V9 succeeds; append-only UPDATE/DELETE/TRUNCATE rejection tests pass. Backend job succeeded.
+- Branch-retention gates are satisfied. The PO may delete `backend/adm-1-v9-permissions-audit-schema`. Assistant has not deleted it.
+- PR #38 branch `backend/adm-1-v8-editor-role` also remains present at last branch-ref check; its Merge-SHA gates were previously verified by Run #201. PO may delete it. Assistant has not deleted either branch.
+- DB-008 remains Merged (not Done). DB-009 audit schema/database guards are delivered by PR #39 and are recorded Merged (not Done). BE-008 remains In progress: application-level permission enforcement, admin endpoints, and application audit-event integration are still outstanding.
+- Pre-deployment condition remains: a separate least-privilege runtime DB user, distinct from Flyway/schema owner, with INSERT permitted but UPDATE/DELETE/TRUNCATE denied on `store.audit_events`. V10 permission-mapping follow-ups remain documented in ADM-1-plan.md §3.8.
+- Visual QA remains pending for Mega Menu, homepage Dark mode, and mobile 390×844 evidence.
+
+### R-01 handoff
+- **Done:** PR #39 merged with a two-parent merge commit; exact Merge-SHA push Run #205 succeeded; generator check/self-test and V1–V9 migration checks verified. Close-out recorded.
+- **Remaining:** PO branch deletion for V8/V9 if desired; prepare ADM-2 review plan only (no implementation); collect pending Visual QA evidence.
+- **Waiting:** PO review/decisions for ADM-2 security boundaries and API scope; runtime DB-user separation remains a pre-deployment requirement.
+- **Next:** review the ADM-2 planning proposal; no branch, PR, or code execution is authorized.
