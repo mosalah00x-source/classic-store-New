@@ -10,6 +10,9 @@ import org.springframework.stereotype.Component;
 public class AdminBootstrapCommand implements CommandLineRunner {
     private final AdminBootstrapService bootstrap;
 
+    @Value("${admin.bootstrap.email:}")
+    private String email;
+
     @Value("${admin.bootstrap.password:}")
     private String password;
 
@@ -19,11 +22,15 @@ public class AdminBootstrapCommand implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (email == null || email.isBlank()) {\n            throw new IllegalStateException("ADMIN_BOOTSTRAP_EMAIL must be supplied");\n        }\n        if (password == null || password.isBlank()) {
+        if (email == null || email.isBlank()) {
+            throw new IllegalStateException("ADMIN_BOOTSTRAP_EMAIL must be supplied");
+        }
+        if (password == null || password.isBlank()) {
             throw new IllegalStateException(
                     "ADMIN_BOOTSTRAP_PASSWORD must be supplied through a protected environment variable");
         }
         bootstrap.bootstrap(email, password);
-        password = null;\n        email = null;
+        password = null;
+        email = null;
     }
 }
