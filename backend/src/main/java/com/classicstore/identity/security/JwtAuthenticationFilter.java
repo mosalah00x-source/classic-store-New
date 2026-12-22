@@ -42,7 +42,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 String tokenRole = claims.get("role", String.class);
                 String authorityRole = tokenRole;
-                if (req.getRequestURI().startsWith("/api/v1/admin/")) {
+                if ((req.getRequestURI().equals("/api/v1/admin") || req.getRequestURI().startsWith("/api/v1/admin/"))) {
                     UUID userId = tokens.subject(claims);
                     UserRecord user = users.byId(userId).orElse(null);
                     if (user == null || !user.active()) {
