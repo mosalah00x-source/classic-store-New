@@ -153,3 +153,13 @@
 - Backend refresh-token rotation/reuse detection/logout/password-change/reset revocation is proposed as ADM2-03 and a proposed BE-018 task; BE-012 / ADM-3 remains BFF/cookie/CSRF scope. BE-018 ID availability is not yet verified.
 - PO decision suggestions remain proposals only: V10 `must_change_password BOOLEAN NOT NULL DEFAULT false`, operator-command bootstrap with secret via stdin/protected environment, no bootstrap IP, BE-009 umbrella with BE-013/BE-014 children, and image scope in ADM-6. No proposal is recorded as an approved decision.
 - No implementation authorization was granted; no backend code, migration, CI workflow, branch or PR was changed.
+
+
+## ADM-2 security design decisions — 2026-12-22
+
+- PO approved the documentation-only design: matcher `.requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "EDITOR")` before `.anyRequest().authenticated()`; duplicated route prefixes were corrected.
+- V10 adds `must_change_password BOOLEAN NOT NULL DEFAULT false` and `token_version BIGINT NOT NULL DEFAULT 0` to `store.users`; both access and refresh JWTs carry token_version. ADMIN/EDITOR tokens missing the claim are rejected.
+- Every Admin request and ADMIN/EDITOR refresh checks active account, current role, must_change_password and exact DB/JWT token_version match. Refresh while forced change is pending returns 403 and issues no tokens.
+- ADMIN/EDITOR password change (forced or ordinary) and reset update password hash, clear must_change_password and increment token_version in one transaction. Previous ADMIN/EDITOR access and refresh tokens are rejected; customer behavior is unchanged.
+- BE-018 is a separate Planned Backend task for refresh-token rotation, reuse detection, token-family revocation and logout revocation; it is not part of ADM2-03 audit integration. Its ID was absent from the current REGISTER before this addition.
+- ADM2-01 remains not authorized. No implementation is authorized.
