@@ -1064,3 +1064,58 @@ Inspected `BackendApp` at exact HEAD `1d51a796445d3326be002ff16d65468cfe72ae83`:
 
 ### Scope
 - Updated only ADM-2-plan.md, STATE.md, REGISTER.md and this log on docs/project-reference. No code, migration, dependency, workflow, branch or PR was created.
+
+
+## 2026-12-22 — ADM2-01 authorized implementation opened as Draft [USER][GH]
+
+### PO authorization and decisions [USER]
+
+- PO explicitly authorized ADM2-01 only, referencing ADM-2-plan.md at commit ae0fa2e85f0e20c878a7a9202e8bb9ce96fa2739.
+- Approved decisions: (1) protected operator bootstrap, with password from stdin or protected environment and no public endpoint; (2) bootstrap audit actor is the new ADMIN, no IP; (3) login IP uses the direct connection address and ignores X-Forwarded-For until deployment topology is decided; (4) exact ADM2-01 plan allowlist is approved, and any unlisted file requires stop-and-ask.
+- Required response policy: 401 for disabled account and old/missing-token_version token; 403 for role revocation and must_change_password; refresh for forced-change admin returns 403 and no tokens.
+- Required PR: one Draft PR to BackendApp; no Ready, no Merge; no ADM2-02 or BE-018.
+
+### Base and PR evidence [GH]
+
+- Verified BackendApp ref exactly at 1d51a796445d3326be002ff16d65468cfe72ae83 immediately before branch creation.
+- Created backend/adm-2-01-auth-bootstrap from that exact base SHA.
+- Created [PR #40](https://github.com/mosalah00x-source/classic-store-New/pull/40), base BackendApp, state Open, Draft=true, merged=false.
+- Head SHA: 417c88df15f37b76f3c388573ebac2b01b105d84; base SHA: 1d51a796445d3326be002ff16d65468cfe72ae83.
+- Compare confirms 18 changed files, 34 commits ahead, zero behind. All 18 paths are within the approved ADM2-01 file allowlist:
+  1. .github/workflows/backend-ci.yml
+  2. backend/db-source.lock
+  3. backend/db/reference/Classic_Store_V10.sql
+  4. backend/scripts/generate-migrations.py
+  5. backend/src/main/java/com/classicstore/admin/bootstrap/AdminBootstrapCommand.java
+  6. backend/src/main/java/com/classicstore/admin/bootstrap/AdminBootstrapService.java
+  7. backend/src/main/java/com/classicstore/audit/AuditEventWriter.java
+  8. backend/src/main/java/com/classicstore/config/SecurityConfig.java
+  9. backend/src/main/java/com/classicstore/identity/IdentityController.java
+  10. backend/src/main/java/com/classicstore/identity/IdentityRepository.java
+  11. backend/src/main/java/com/classicstore/identity/IdentityService.java
+  12. backend/src/main/java/com/classicstore/identity/TokenService.java
+  13. backend/src/main/java/com/classicstore/identity/UserRecord.java
+  14. backend/src/main/java/com/classicstore/identity/security/JwtAuthenticationFilter.java
+  15. backend/src/main/resources/db/migration/V10__admin_first_login_password_state.sql
+  16. backend/src/test/java/com/classicstore/admin/AdminBootstrapIntegrationTest.java
+  17. backend/src/test/java/com/classicstore/admin/AdminSecurityIntegrationTest.java
+  18. backend/src/test/java/com/classicstore/admin/AdminSecurityProbeController.java
+- V10 source pin: commit 02813dae9dd068447c8e397e1b1ddd172ae570a1; generated V10 migration hash is recorded in db-source.lock. Compare confirms no V1–V9 source or migration path changed.
+
+### Initial CI evidence [GH]
+
+- Run #51069522003: https://github.com/mosalah00x-source/classic-store-New/actions/runs/51069522003
+- Run is associated with exact Head SHA 417c88df15f37b76f3c388573ebac2b01b105d84.
+- api-lint: success.
+- verify migrations: generator --check and --check --self-test passed; clean V1–V10 PostgreSQL 16 migration was in progress at last observation.
+- Backend Maven job and final Run conclusion are not yet verified. No test is claimed passed beyond the two generator steps and api-lint.
+- PR #40 remains Draft; no Ready or Merge action.
+
+### Current task state and R-01 handoff
+
+- BE-017 moved from Planned to In progress because its authorized ADM2-01 implementation PR is open.
+- BE-008 remains In progress. BE-018 remains Planned and explicitly outside this PR.
+- **Done:** authorization recorded; exact base verified; branch and Draft PR created; file allowlist compared; initial CI partly observed.
+- **Remaining:** complete exact-Head CI verification; inspect backend tests and migration logs; correct any issues only within allowlist; verify transaction and security semantics. Later Ready/Merge requires separate PO decision.
+- **Waiting:** Run #51069522003 completion.
+- **Next:** inspect remaining CI jobs and logs; keep PR #40 Draft. No ADM2-02 or BE-018 work.
