@@ -1045,3 +1045,22 @@ Inspected `BackendApp` at exact HEAD `1d51a796445d3326be002ff16d65468cfe72ae83`:
 - The user's decision table remains unapproved; the plan labels its entries as proposals and preserves them as PO decisions. No task status changed.
 - No implementation was authorized; no application code, migration, CI workflow, branch or PR was changed.
 - Plan refinement commit: `a38b63b091a5f1c353c4118bd2c827cce752106d`.
+
+
+## 2026-12-22 — PO-approved ADM-2 security design refinement (documentation only)
+
+### Approved decisions [USER]
+- Correct Admin route everywhere to `/api/v1/admin/**`; configure `.requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN", "EDITOR")` before `.anyRequest().authenticated()`.
+- V10 adds `must_change_password BOOLEAN NOT NULL DEFAULT false` and `token_version BIGINT NOT NULL DEFAULT 0`; V1–V9 remain immutable. Both access and refresh JWTs carry token_version; ADMIN/EDITOR tokens without it are rejected.
+- Every Admin request and ADMIN/EDITOR refresh checks active account, current DB role, must_change_password=false and exact DB/JWT token_version match. Forced-change refresh returns 403 without issuing tokens.
+- ADMIN/EDITOR forced/ordinary password change and reset update password hash, clear must_change_password and increment token_version in one transaction; old access and refresh JWTs are rejected. Customer behavior is unchanged.
+- Rotation/reuse detection and logout revocation are a separate Backend task BE-018, not ADM2-03 audit integration. BE-018 was absent from the current REGISTER and is added as Planned.
+- ADM2-01 remains unapproved. Acceptance tests are future implementation criteria, not tests run in this documentation-only change.
+
+### Acceptance criteria for future ADM2-01
+- Anonymous Admin request: 401; authenticated CUSTOMER on actual matcher: 403.
+- Disabled ADMIN/EDITOR refresh: 401.
+- Old ADMIN/EDITOR access and refresh JWTs rejected after password change and reset; missing token_version rejected; forced-change refresh denied without token issuance.
+
+### Scope
+- Updated only ADM-2-plan.md, STATE.md, REGISTER.md and this log on docs/project-reference. No code, migration, dependency, workflow, branch or PR was created.
