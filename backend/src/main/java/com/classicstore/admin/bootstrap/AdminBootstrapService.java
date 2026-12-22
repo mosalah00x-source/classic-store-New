@@ -2,7 +2,6 @@ package com.classicstore.admin.bootstrap;
 
 import com.classicstore.audit.AuditEventWriter;
 import com.classicstore.identity.UserRecord;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -29,7 +28,7 @@ public class AdminBootstrapService {
             throw new IllegalArgumentException("An initial ADMIN password is required");
         }
 
-        jdbc.query("select pg_advisory_xact_lock(?)", rs -> null, BOOTSTRAP_LOCK_KEY);
+        jdbc.query("select pg_advisory_xact_lock(?)", (org.springframework.jdbc.core.ResultSetExtractor<Void>) rs -> null, BOOTSTRAP_LOCK_KEY);
 
         Integer existing = jdbc.queryForObject(
                 "select count(*) from store.users where role='ADMIN'", Integer.class);
