@@ -24,6 +24,9 @@ EXPECTED_V8_SOURCE_SHA256 = "2ec6fe1a86a9b997b6828af3df0fee2200c1c5f318a1c93a922
 V9_SOURCE_COMMIT = "24be4b52bb5888e705f39e45d271c2377890a39f"
 V9_SOURCE_PATH = "backend/db/reference/Classic_Store_V9.sql"
 EXPECTED_V9_SOURCE_SHA256 = "6af7882593da3e41d533842423fd9028a05f9b68902326674f2c926fed01dcc0"
+V10_SOURCE_COMMIT = "02813dae9dd068447c8e397e1b1ddd172ae570a1"
+V10_SOURCE_PATH = "backend/db/reference/Classic_Store_V10.sql"
+EXPECTED_V10_SOURCE_SHA256 = "691cae5605b06b5ff355241a80df920ecc21f7564e076acdab68b83c7e5f6224"
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATION_DIR = ROOT / "backend/src/main/resources/db/migration"
 LOCK_PATH = ROOT / "backend/db-source.lock"
@@ -38,8 +41,10 @@ LEGACY_NAMES = [
 ]
 V8_NAME = "V8__add_editor_role.sql"
 V9_NAME = "V9__permissions_and_audit_schema.sql"
-NAMES = [*LEGACY_NAMES, V8_NAME, V9_NAME]
+V10_NAME = "V10__admin_first_login_password_state.sql"
+NAMES = [*LEGACY_NAMES, V8_NAME, V9_NAME, V10_NAME]
 EXPECTED_V8_MIGRATION_HASH = "b3cd24e17478419bc86285503217094feacc12cb91b91fcdc1b20a80d7673b89"
+EXPECTED_V10_MIGRATION_HASH = "8821556d515278f5a195800a85a5f45bb74fea80bac04577d2bdb14013a66b41"
 EXPECTED_LEGACY_HASHES = {
     "V1__baseline_types_identity.sql": "8dcde370f5fa7801549755865985e930434100834054bf81fba3cfb060450575",
     "V2__catalog.sql": "08ff2e99ee95e2acd4e581c0cbc1d36507854a72862b54500085ceba7a4f10e8",
@@ -238,6 +243,30 @@ def generate() -> tuple[dict[str, str], str, dict[str, str]]:
         raise ValueError("V9 source must contain the approved EDITOR role mapping and permissions schema")
     migrations[V9_NAME] = v9_blocks[0] + "\n"
 
+    v10_source_bytes = load_pinned_source(V10_SOURCE_COMMIT, V10_SOURCE_PATH)
+    v10_source_hash = sha256(v10_source_bytes)
+    if v10_source_hash != EXPECTED_V10_SOURCE_SHA256:
+        raise ValueError(
+            "Pinned V10 source SHA-256 mismatch: "
+            f"expected {EXPECTED_V10_SOURCE_SHA256}, got {v10_source_hash}"
+        )
+    v10_source = v10_source_bytes.decode("utf-8")
+    v10_blocks = [match.strip() for match in BLOCK_RE.findall(v10_source)]
+    if len(v10_blocks) != 1:
+        raise ValueError(f"Expected exactly 1 V10 BEGIN/COMMIT block, found {len(v10_blocks)}")
+    outside_v10 = BLOCK_RE.sub("", v10_source)
+    outside_v10 = re.sub(r"(?m)^\\s*--.*$", "", outside_v10)
+    if outside_v10.strip():
+        raise ValueError("Unexpected SQL outside the V10 transaction block")
+    expected_v10 = (
+        "ALTER TABLE store.users\\n"
+        "    ADD COLUMN must_change_password boolean NOT NULL DEFAULT false,\\n"
+        "    ADD COLUMN token_version bigint NOT NULL DEFAULT 0;"
+    )
+    if v10_blocks[0] != expected_v10:
+        raise ValueError("V10 source must contain only the approved admin password-state columns")
+    migrations[V10_NAME] = v10_blocks[0] + "\\n"
+
     hashes = {
         name: sha256(content.encode("utf-8"))
         for name, content in migrations.items()
@@ -246,6 +275,8 @@ def generate() -> tuple[dict[str, str], str, dict[str, str]]:
         raise ValueError(
             f"Immutable V8 migration hash changed: {hashes[V8_NAME]} != {EXPECTED_V8_MIGRATION_HASH}"
         )
+    if hashes[V10_NAME] != EXPECTED_V10_MIGRATION_HASH:
+        raise ValueError(f"Immutable V10 migration hash changed: {hashes[V10_NAME]} != {EXPECTED_V10_MIGRATION_HASH}")
     for name, expected_hash in EXPECTED_LEGACY_HASHES.items():
         if hashes[name] != expected_hash:
             raise ValueError(
@@ -264,7 +295,10 @@ def generate() -> tuple[dict[str, str], str, dict[str, str]]:
         f"v9_source_commit: {V9_SOURCE_COMMIT}",
         f"v9_source_path: {V9_SOURCE_PATH}",
         f"v9_source_sha256: {v9_source_hash}",
-        "migration_count: 9",
+        f"v10_source_commit: {V10_SOURCE_COMMIT}",
+        f"v10_source_path: {V10_SOURCE_PATH}",
+        f"v10_source_sha256: {v10_source_hash}",
+        "migration_count: 10",
         "migrations:",
         *[f"  {name}: {hashes[name]}" for name in NAMES],
     ]
@@ -307,13 +341,14 @@ def check_outputs(migrations: dict[str, str], lock: str) -> None:
         ))
         print(diff, file=sys.stderr)
         raise ValueError("backend/db-source.lock does not match regenerated source and migration hashes")
-    print("Verified pinned V1-V7, V8 and V9 sources and all 9 migration SHA-256 values.")
+    print("Verified pinned V1-V7, V8, V9 and V10 sources and all 10 migration SHA-256 values.")
 
 def run_self_test(migrations: dict[str, str], hashes: dict[str, str]) -> None:
     for name, old, new in (
         (LEGACY_NAMES[0], "CREATE SCHEMA", "CREATE XCHEMA"),
         (V8_NAME, "EDITOR", "EDIT0R"),
         (V9_NAME, "PRODUCT_READ", "PRODUCT_RE4D"),
+        (V10_NAME, "token_version", "token_versi0n"),
     ):
         tampered = dict(migrations)
         tampered[name] = tampered[name].replace(old, new, 1)
@@ -335,7 +370,7 @@ def main() -> int:
             check_outputs(migrations, lock)
         else:
             write_outputs(migrations, lock)
-            print("Generated 9 Flyway migrations and backend/db-source.lock.")
+            print("Generated 10 Flyway migrations and backend/db-source.lock.")
         if args.self_test:
             run_self_test(migrations, hashes)
     except (OSError, subprocess.CalledProcessError, UnicodeError, ValueError) as error:
