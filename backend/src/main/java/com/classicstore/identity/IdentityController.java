@@ -26,7 +26,7 @@ public class IdentityController {
   if(!rateLimiter.allow("login:"+key,10,Duration.ofMinutes(15)))throw rateLimited();
   try{
    UserRecord user=service.login(r);
-   try{audit.loginSuccess(user,request.getRemoteAddr(),String.valueOf(request.getAttribute("traceId")));}catch(Exception ignored){}
+   try{audit.loginSuccess(user,request.getRemoteAddr(),(String) request.getAttribute("traceId"));}catch(Exception ignored){}
    return service.issue(user);
   }catch(BusinessException ex){
    if("INVALID_CREDENTIALS".equals(ex.getCode()))try{audit.loginFailure(request.getRemoteAddr(),String.valueOf(request.getAttribute("traceId")));}catch(Exception ignored){}
