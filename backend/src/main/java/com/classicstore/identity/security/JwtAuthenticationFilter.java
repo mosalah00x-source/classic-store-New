@@ -41,32 +41,33 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
 
                 String tokenRole = claims.get("role", String.class);
+                boolean adminToken = "ADMIN".equals(tokenRole) || "EDITOR".equals(tokenRole);
                 boolean adminPath = req.getRequestURI().equals("/api/v1/admin")
                         || req.getRequestURI().startsWith("/api/v1/admin/");
-                if (adminPath) {
+
+                if (adminToken || adminPath) {
                     UUID userId = tokens.subject(claims);
                     UserRecord user = users.byId(userId).orElse(null);
                     if (user == null || !user.active()) {
                         rejectAsInvalid(req);
-                    } else {
-                        boolean adminToken = "ADMIN".equals(tokenRole) || "EDITOR".equals(tokenRole);
-                        boolean adminAccount = "ADMIN".equals(user.role()) || "EDITOR".equals(user.role());
-                        if (adminToken || adminAccount) {
-                            Object version = claims.get("token_version");
-                            if (!(version instanceof Number number)
-                                    || number.longValue() != user.tokenVersion()) {
-                                rejectAsInvalid(req);
-                            } else if (!adminAccount || !user.role().equals(tokenRole)
-                                    || user.mustChangePassword()) {
-                                req.setAttribute("identity.adminRejection",
-                                        user.mustChangePassword() ? "MUST_CHANGE_PASSWORD" : "ROLE_CHANGED");
-                                setAuthentication(claims.getSubject(), "ADMIN_BLOCKED");
-                            } else {
-                                setAuthentication(claims.getSubject(), user.role());
-                            }
+                    } else if (adminToken) {
+                        Object version = claims.get("token_version");
+                        if (!(version instanceof Number number)
+                                || number.longValue() != user.tokenVersion()) {
+                            rejectAsInvalid(req);
+                        } else if (!user.role().equals(tokenRole)) {
+                            req.setAttribute("identity.adminRejection", "ROLE_CHANGED");
+                            setAuthentication(claims.getSubject(), "ADMIN_BLOCKED");
+                        } else if (adminPath && user.mustChangePassword()) {
+                            req.setAttribute("identity.adminRejection", "MUST_CHANGE_PASSWORD");
+                            setAuthentication(claims.getSubject(), "ADMIN_BLOCKED");
                         } else {
                             setAuthentication(claims.getSubject(), user.role());
                         }
+                    } else if ("ADMIN".equals(user.role()) || "EDITOR".equals(user.role())) {
+                        rejectAsInvalid(req);
+                    } else {
+                        setAuthentication(claims.getSubject(), user.role());
                     }
                 } else {
                     setAuthentication(claims.getSubject(), tokenRole);
