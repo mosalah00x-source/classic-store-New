@@ -216,11 +216,7 @@ class AdminSecurityIntegrationTest {
         UserRecord customer = createUser("CUSTOMER", true, false, 0, PASSWORD);
         jdbc.execute("""
                 CREATE OR REPLACE FUNCTION store.reject_test_audit_insert()
-                RETURNS trigger LANGUAGE plpgsql AS $
-                BEGIN
-                    RAISE EXCEPTION 'test audit insert failure';
-                END;
-                $;
+                RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''test audit insert failure''; END;';
                 """);
         jdbc.execute("""
                 CREATE TRIGGER trg_test_reject_audit_insert
