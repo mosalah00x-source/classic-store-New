@@ -24,11 +24,16 @@ public class AdminBootstrapService {
 
     @Transactional
     public UserRecord bootstrap(String email, String initialPassword) {
-        if (email == null || email.isBlank()) {\n            throw new IllegalArgumentException("An ADMIN email address is required");\n        }\n        if (initialPassword == null || initialPassword.isBlank()) {
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("An ADMIN email address is required");
+        }
+        if (initialPassword == null || initialPassword.isBlank()) {
             throw new IllegalArgumentException("An initial ADMIN password is required");
         }
 
-        jdbc.query("select pg_advisory_xact_lock(?)", (org.springframework.jdbc.core.ResultSetExtractor<Void>) rs -> null, BOOTSTRAP_LOCK_KEY);
+        jdbc.query("select pg_advisory_xact_lock(?)",
+                (org.springframework.jdbc.core.ResultSetExtractor<Void>) rs -> null,
+                BOOTSTRAP_LOCK_KEY);
 
         Integer existing = jdbc.queryForObject(
                 "select count(*) from store.users where role='ADMIN'", Integer.class);
