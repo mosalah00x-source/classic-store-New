@@ -41,49 +41,48 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
 
                 String tokenRole = claims.get("role", String.class);
-                String authorityRole = tokenRole;
-                if ((req.getRequestURI().equals("/api/v1/admin") || req.getRequestURI().startsWith("/api/v1/admin/"))) {
+                boolean adminPath = req.getRequestURI().equals("/api/v1/admin")
+                        || req.getRequestURI().startsWith("/api/v1/admin/");
+                if (adminPath) {
                     UUID userId = tokens.subject(claims);
                     UserRecord user = users.byId(userId).orElse(null);
                     if (user == null || !user.active()) {
                         rejectAsInvalid(req);
-                        chain.doFilter(req, res);
-                        return;
-                    }
-
-                    boolean adminToken = "ADMIN".equals(tokenRole) || "EDITOR".equals(tokenRole);
-                    boolean adminAccount = "ADMIN".equals(user.role()) || "EDITOR".equals(user.role());
-                    if (adminToken || adminAccount) {
-                        Object version = claims.get("token_version");
-                        if (!(version instanceof Number number)
-                                || number.longValue() != user.tokenVersion()) {
-                            rejectAsInvalid(req);
-                            chain.doFilter(req, res);
-                            return;
-                        }
-                        if (!adminAccount || !user.role().equals(tokenRole)
-                                || user.mustChangePassword()) {
-                            req.setAttribute("identity.adminRejection",
-                                    user.mustChangePassword() ? "MUST_CHANGE_PASSWORD" : "ROLE_CHANGED");
-                            authorityRole = "ADMIN_BLOCKED";
-                        } else {
-                            authorityRole = user.role();
-                        }
                     } else {
-                        authorityRole = user.role();
+                        boolean adminToken = "ADMIN".equals(tokenRole) || "EDITOR".equals(tokenRole);
+                        boolean adminAccount = "ADMIN".equals(user.role()) || "EDITOR".equals(user.role());
+                        if (adminToken || adminAccount) {
+                            Object version = claims.get("token_version");
+                            if (!(version instanceof Number number)
+                                    || number.longValue() != user.tokenVersion()) {
+                                rejectAsInvalid(req);
+                            } else if (!adminAccount || !user.role().equals(tokenRole)
+                                    || user.mustChangePassword()) {
+                                req.setAttribute("identity.adminRejection",
+                                        user.mustChangePassword() ? "MUST_CHANGE_PASSWORD" : "ROLE_CHANGED");
+                                setAuthentication(claims.getSubject(), "ADMIN_BLOCKED");
+                            } else {
+                                setAuthentication(claims.getSubject(), user.role());
+                            }
+                        } else {
+                            setAuthentication(claims.getSubject(), user.role());
+                        }
                     }
+                } else {
+                    setAuthentication(claims.getSubject(), tokenRole);
                 }
-
-                var auth = new UsernamePasswordAuthenticationToken(
-                        claims.getSubject(), null,
-                        List.of(new SimpleGrantedAuthority("ROLE_" + authorityRole)));
-                SecurityContextHolder.getContext().setAuthentication(auth);
             } catch (Exception ex) {
                 SecurityContextHolder.clearContext();
                 req.setAttribute("identity.invalidToken", Boolean.TRUE);
             }
         }
         chain.doFilter(req, res);
+    }
+
+    private static void setAuthentication(String subject, String role) {
+        var auth = new UsernamePasswordAuthenticationToken(
+                subject, null, List.of(new SimpleGrantedAuthority("ROLE_" + role)));
+        SecurityContextHolder.getContext().setAuthentication(auth);
     }
 
     private static void rejectAsInvalid(HttpServletRequest request) {
