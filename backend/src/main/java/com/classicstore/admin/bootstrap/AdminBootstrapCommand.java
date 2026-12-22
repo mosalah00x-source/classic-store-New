@@ -19,11 +19,11 @@ public class AdminBootstrapCommand implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        if (password == null || password.isBlank()) {
+        if (email == null || email.isBlank()) {\n            throw new IllegalStateException("ADMIN_BOOTSTRAP_EMAIL must be supplied");\n        }\n        if (password == null || password.isBlank()) {
             throw new IllegalStateException(
                     "ADMIN_BOOTSTRAP_PASSWORD must be supplied through a protected environment variable");
         }
-        bootstrap.bootstrap(password);
-        password = null;
+        bootstrap.bootstrap(email, password);
+        password = null;\n        email = null;
     }
 }
