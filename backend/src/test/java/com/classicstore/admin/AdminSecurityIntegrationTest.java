@@ -1,6 +1,7 @@
 package com.classicstore.admin;
 
 import com.classicstore.identity.TokenService;
+import com.classicstore.identity.PasswordResetTokenService;
 import com.classicstore.identity.UserRecord;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -42,6 +43,7 @@ class AdminSecurityIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired TokenService tokens;
+    @Autowired PasswordResetTokenService resetTokens;
     @Autowired PasswordEncoder passwords;
     @Autowired ObjectMapper json;
 
@@ -73,6 +75,11 @@ class AdminSecurityIntegrationTest {
         UserRecord customer = createUser("CUSTOMER", true, false, 0, PASSWORD);
         mvc.perform(get(PROBE).header("Authorization", "Bearer " + token(customer, "access")))
                 .andExpect(status().isForbidden());
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM store.audit_events
+                WHERE action='ADMIN_ACCESS_REJECTED' AND actor_user_id=?
+                  AND actor_ip IS NULL
+                """, Integer.class, customer.id())).isEqualTo(1);
     }
 
     @Test
@@ -121,6 +128,64 @@ class AdminSecurityIntegrationTest {
         mvc.perform(post("/api/v1/auth/refresh")
                         .header("Authorization", "Bearer " + token(admin, "refresh")))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void editorWithCurrentTokenVersionPassesOuterAdminBoundary() throws Exception {
+        UserRecord editor = createUser("EDITOR", true, false, 4, PASSWORD);
+        mvc.perform(get(PROBE).header("Authorization", "Bearer " + token(editor, "access")))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void passwordResetClearsForcedStateAndInvalidatesOldAdminTokens() throws Exception {
+        UserRecord admin = createUser("ADMIN", true, true, 0, PASSWORD);
+        String oldAccess = token(admin, "access");
+        String oldRefresh = token(admin, "refresh");
+        String resetToken = resetTokens.issue(admin);
+
+        mvc.perform(post("/api/v1/auth/password/reset")
+                        .header("Authorization", "Bearer " + resetToken)
+                        .contentType(APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("newPassword", "ResetAdminPassword#2026"))))
+                .andExpect(status().isOk());
+
+        Map<String, Object> state = jdbc.queryForMap(
+                "SELECT must_change_password, token_version FROM store.users WHERE id=?", admin.id());
+        assertThat(state.get("must_change_password")).isEqualTo(false);
+        assertThat(((Number) state.get("token_version")).longValue()).isEqualTo(1L);
+        mvc.perform(get(PROBE).header("Authorization", "Bearer " + oldAccess))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/auth/refresh").header("Authorization", "Bearer " + oldRefresh))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void loginAuditStoresNoUnknownIdentifier() throws Exception {
+        String email = "audit-login-" + UUID.randomUUID() + "@example.test";
+        mvc.perform(post("/api/v1/auth/register").contentType(APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
+                                "email", email, "password", PASSWORD,
+                                "firstName", "Audit", "lastName", "Test"))))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/auth/login").contentType(APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("identifier", email, "password", PASSWORD))))
+                .andExpect(status().isOk());
+
+        String unknown = "not-present-" + UUID.randomUUID() + "@example.test";
+        mvc.perform(post("/api/v1/auth/login").contentType(APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("identifier", unknown, "password", PASSWORD))))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM store.audit_events
+                WHERE action='LOGIN_SUCCESS' AND actor_user_id IS NOT NULL
+                """, Integer.class)).isGreaterThan(0);
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM store.audit_events
+                WHERE action='LOGIN_FAILURE' AND actor_user_id IS NULL
+                  AND actor_ip IS NOT NULL AND metadata::text NOT LIKE ?
+                """, Integer.class, "%" + unknown + "%")).isGreaterThan(0);
     }
 
     @Test
