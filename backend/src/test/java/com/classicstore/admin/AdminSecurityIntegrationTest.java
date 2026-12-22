@@ -93,14 +93,19 @@ class AdminSecurityIntegrationTest {
     @Test
     void revokedAdminRoleIsRejectedWith403() throws Exception {
         UserRecord admin = createUser("ADMIN", true, false, 0, PASSWORD);
+        String refresh = token(admin, "refresh");
         jdbc.update("UPDATE store.users SET role='CUSTOMER' WHERE id=?", admin.id());
         mvc.perform(get(PROBE).header("Authorization", "Bearer " + token(admin, "access")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/auth/refresh").header("Authorization", "Bearer " + refresh))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void forcedPasswordChangeBlocksAdminOperationsAndRefresh() throws Exception {
         UserRecord admin = createUser("ADMIN", true, true, 0, PASSWORD);
+        assertThat(tokens.parse(token(admin, "access")).get("token_version", Number.class).longValue()).isZero();
+        assertThat(tokens.parse(token(admin, "refresh")).get("token_version", Number.class).longValue()).isZero();
         mvc.perform(get(PROBE).header("Authorization", "Bearer " + token(admin, "access")))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/auth/refresh")
@@ -120,6 +125,16 @@ class AdminSecurityIntegrationTest {
                 .signWith(key)
                 .compact();
         mvc.perform(get(PROBE).header("Authorization", "Bearer " + missingVersion))
+                .andExpect(status().isUnauthorized());
+        String missingVersionRefresh = Jwts.builder()
+                .claims(Map.of("role", "ADMIN", "typ", "refresh"))
+                .subject(admin.id().toString())
+                .issuedAt(new Date())
+                .expiration(Date.from(Instant.now().plusSeconds(604800)))
+                .signWith(key)
+                .compact();
+        mvc.perform(post("/api/v1/auth/refresh")
+                        .header("Authorization", "Bearer " + missingVersionRefresh))
                 .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/v1/auth/password/change")
                         .header("Authorization", "Bearer " + missingVersion)
