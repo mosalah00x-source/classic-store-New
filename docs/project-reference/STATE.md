@@ -2,7 +2,7 @@
 
 **Repository:** mosalah00x-source/classic-store-New
 **Branch:** docs/project-reference (canonical documentation branch; documentation-only updates are committed directly without a PR)
-**Last updated:** 2026-12-02
+**Last updated:** 2026-12-22
 **Task status snapshot:** DB-008 = `Merged` (not Done); BE-008 = `In progress`. `tasks/REGISTER.md` is the canonical task-status table.
 **Basis:** live GitHub review on 2026-12-01. PR #38 is merged to `BackendApp` at exact Merge SHA `e761928f34d3419b1b0ccf1dcc6267e00300dba8` (13:06:45 UTC); merge commit has two parents and pinned V8 source commit `ba3169f71dcf72924b3772221f2c4bcb18d1d76c` is an ancestor of the merge. Backend CI push Run #201 / [46652940802](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46652940802) completed `success` on that exact Merge SHA. All three jobs (`verify migrations`, `api-lint`, `backend`) succeeded. The `verify migrations` log confirms `generate-migrations.py --check`, pinned V1–V7/V8 sources and all eight migration hashes, hash-tamper self-tests, clean V1–V8 on PostgreSQL 16 / Flyway 10.20.1, Flyway idempotence, migration invariants, and V1–V7-to-V8 upgrade with EDITOR absent before V8 and present after, followed by an idempotent rerun. The branch-retention gates are satisfied; PO may now delete `backend/adm-1-v8-editor-role`.
 
@@ -131,3 +131,13 @@
 - **Remaining:** PO branch deletion for V8/V9 if desired; prepare ADM-2 review plan only (no implementation); collect pending Visual QA evidence.
 - **Waiting:** PO review/decisions for ADM-2 security boundaries and API scope; runtime DB-user separation remains a pre-deployment requirement.
 - **Next:** review the ADM-2 planning proposal; no branch, PR, or code execution is authorized.
+
+
+## ADM-2 planning checkpoint — 2026-12-22
+
+- Added [ADM-2-plan.md](./ADM-2-plan.md) as a documentation-only proposal on `docs/project-reference`; plan commit: `122d1f4068d8d97552ba10db6826c2370a35e5b2`.
+- Verified the live `BackendApp` source at `1d51a796445d3326be002ff16d65468cfe72ae83`: identity login, refresh endpoint, JWT issuance/validation and stateless Spring Security filter already exist. No complete Admin controller/API implementation was found in the admin package. Refresh rotation/revocation and per-request DB role/status enforcement are not implemented by the inspected code.
+- V1 `store.users` schema has no persisted first-login password-change flag. ADM-1-plan §7 and BE-017 require forced first-login password change; the plan records an additive V10 as the expected schema solution, without changing any migration.
+- PostgreSQL transaction-scoped advisory lock is documented for serializing first-ADMIN bootstrap without a schema migration, subject to one transaction/connection covering lock, ADMIN check, insert and audit insert.
+- The plan maps BE-017 to ADM2-01 and BE-013/BE-014 to the category-first/product-second delivery in ADM2-04. BE-009 remains a proposed umbrella task; task hierarchy and image metadata scope are explicitly left for PO decision. No task status changed.
+- **Authorization:** no ADM2-01 or later implementation is approved. No code, migration, dependency, branch or PR was created. This checkpoint is documentation only.
