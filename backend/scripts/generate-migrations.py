@@ -255,17 +255,17 @@ def generate() -> tuple[dict[str, str], str, dict[str, str]]:
     if len(v10_blocks) != 1:
         raise ValueError(f"Expected exactly 1 V10 BEGIN/COMMIT block, found {len(v10_blocks)}")
     outside_v10 = BLOCK_RE.sub("", v10_source)
-    outside_v10 = re.sub(r"(?m)^\\s*--.*$", "", outside_v10)
+    outside_v10 = re.sub(r"(?m)^\s*--.*$", "", outside_v10)
     if outside_v10.strip():
         raise ValueError("Unexpected SQL outside the V10 transaction block")
     expected_v10 = (
-        "ALTER TABLE store.users\\n"
-        "    ADD COLUMN must_change_password boolean NOT NULL DEFAULT false,\\n"
+        "ALTER TABLE store.users\n"
+        "    ADD COLUMN must_change_password boolean NOT NULL DEFAULT false,\n"
         "    ADD COLUMN token_version bigint NOT NULL DEFAULT 0;"
     )
     if v10_blocks[0] != expected_v10:
         raise ValueError("V10 source must contain only the approved admin password-state columns")
-    migrations[V10_NAME] = v10_blocks[0] + "\\n"
+    migrations[V10_NAME] = v10_blocks[0] + "\n"
 
     hashes = {
         name: sha256(content.encode("utf-8"))
