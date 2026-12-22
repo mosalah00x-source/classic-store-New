@@ -43,11 +43,7 @@ class AdminBootstrapIntegrationTest {
     void concurrentBootstrapCreatesExactlyOneAdminAndOneAuditEvent() throws Exception {
         jdbc.execute("""
                 CREATE OR REPLACE FUNCTION store.reject_test_bootstrap_audit()
-                RETURNS trigger LANGUAGE plpgsql AS $
-                BEGIN
-                    RAISE EXCEPTION 'test bootstrap audit failure';
-                END;
-                $;
+                RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''test bootstrap audit failure''; END;';
                 """);
         jdbc.execute("""
                 CREATE TRIGGER trg_test_reject_bootstrap_audit
