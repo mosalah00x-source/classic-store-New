@@ -1,5 +1,6 @@
 package com.classicstore.config;
 import com.classicstore.common.error.ApiError;
+import com.classicstore.audit.AuditEventWriter;
 import com.classicstore.common.tracing.CorrelationIdFilter;
 import com.classicstore.identity.security.JwtAuthenticationFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -31,24 +32,27 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
  @Bean PasswordEncoder passwordEncoder(){ return new BCryptPasswordEncoder(12); }
  @Bean SecurityFilterChain securityFilterChain(HttpSecurity http,ObjectMapper mapper,
-   CorrelationIdFilter correlationIdFilter,JwtAuthenticationFilter jwtFilter,CorsConfigurationSource corsConfigurationSource)throws Exception {
+   CorrelationIdFilter correlationIdFilter,JwtAuthenticationFilter jwtFilter,CorsConfigurationSource corsConfigurationSource,AuditEventWriter audit)throws Exception {
   AuthenticationEntryPoint entry=(request,response,ex)->{
+   if(request.getRequestURI().startsWith("/api/v1/admin/"))try{audit.rejectedAdminAccess(request);}catch(Exception ignored){}
    boolean invalid=Boolean.TRUE.equals(request.getAttribute("identity.invalidToken"));
    write(mapper,response,HttpStatus.UNAUTHORIZED,invalid
     ? new ApiError("INVALID_TOKEN","رمز الدخول غير صالح أو منتهٍ","Invalid or expired token",traceId(request),Map.of())
     : new ApiError("UNAUTHENTICATED","يجب تسجيل الدخول","Authentication required",traceId(request),Map.of()));
   };
-  AccessDeniedHandler denied=(request,response,ex)->write(mapper,response,HttpStatus.FORBIDDEN,
-   new ApiError("FORBIDDEN","ليس لديك صلاحية لهذا الإجراء","You do not have permission",traceId(request),Map.of()));
+  AccessDeniedHandler denied=(request,response,ex)->{if(request.getRequestURI().startsWith("/api/v1/admin/"))try{audit.rejectedAdminAccess(request);}catch(Exception ignored){} write(mapper,response,HttpStatus.FORBIDDEN,
+   new ApiError("FORBIDDEN","ليس لديك صلاحية لهذا الإجراء","You do not have permission",traceId(request),Map.of()));};
   return http.cors(cors->cors.configurationSource(corsConfigurationSource)).csrf(AbstractHttpConfigurer::disable)
    .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
    .authorizeHttpRequests(a->a
+    .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN","EDITOR")
     .requestMatchers("/actuator/health").permitAll()
     .requestMatchers("/api/v1/auth/register","/api/v1/auth/login","/api/v1/auth/refresh",
       "/api/v1/auth/password/forgot","/api/v1/auth/password/reset").permitAll()
     .requestMatchers("/api/v1/products", "/api/v1/products/**", "/api/v1/categories").permitAll()
     .requestMatchers(HttpMethod.GET, "/api/v1/brands").permitAll()
-    .requestMatchers("/api/v1/me","/api/v1/me/**","/api/v1/auth/password/change").hasRole("CUSTOMER")
+    .requestMatchers("/api/v1/me","/api/v1/me/**").hasRole("CUSTOMER")
+    .requestMatchers("/api/v1/auth/password/change").authenticated()
     .requestMatchers("/api/v1/auth/logout").authenticated()
     .anyRequest().authenticated())
    .exceptionHandling(e->e.authenticationEntryPoint(entry).accessDeniedHandler(denied))
