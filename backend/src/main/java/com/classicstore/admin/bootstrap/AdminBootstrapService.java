@@ -23,8 +23,8 @@ public class AdminBootstrapService {
     }
 
     @Transactional
-    public UserRecord bootstrap(String initialPassword) {
-        if (initialPassword == null || initialPassword.isBlank()) {
+    public UserRecord bootstrap(String email, String initialPassword) {
+        if (email == null || email.isBlank()) {\n            throw new IllegalArgumentException("An ADMIN email address is required");\n        }\n        if (initialPassword == null || initialPassword.isBlank()) {
             throw new IllegalArgumentException("An initial ADMIN password is required");
         }
 
@@ -40,7 +40,7 @@ public class AdminBootstrapService {
                 INSERT INTO store.users
                     (email, password_hash, first_name, last_name, role,
                      is_active, must_change_password, token_version)
-                VALUES (NULL, ?, 'Store', 'Administrator', 'ADMIN',
+                VALUES (?, ?, 'Store', 'Administrator', 'ADMIN',
                         true, true, 0)
                 RETURNING id, email, phone, password_hash, first_name, last_name,
                           role, is_active, must_change_password, token_version
@@ -55,7 +55,7 @@ public class AdminBootstrapService {
                 rs.getBoolean("is_active"),
                 rs.getBoolean("must_change_password"),
                 rs.getLong("token_version")
-        ), passwords.encode(initialPassword));
+        ), email.trim().toLowerCase(java.util.Locale.ROOT), passwords.encode(initialPassword));
 
         audit.bootstrapSuccess(admin);
         return admin;
