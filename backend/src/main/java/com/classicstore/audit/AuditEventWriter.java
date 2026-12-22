@@ -50,6 +50,8 @@ public class AuditEventWriter {
                         .map(a -> a.getAuthority())
                         .filter(a -> a.startsWith("ROLE_"))
                         .map(a -> a.substring(5))
+                        .filter(role -> java.util.Set.of("ADMIN", "EDITOR", "CUSTOMER",
+                                "WAREHOUSE", "SUPPORT", "FULFILLMENT").contains(role))
                         .findFirst().orElse(null);
             } catch (IllegalArgumentException ignored) {
                 actorId = null;
