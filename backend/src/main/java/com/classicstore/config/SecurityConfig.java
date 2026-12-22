@@ -52,7 +52,7 @@ public class SecurityConfig {
     .requestMatchers("/api/v1/products", "/api/v1/products/**", "/api/v1/categories").permitAll()
     .requestMatchers(HttpMethod.GET, "/api/v1/brands").permitAll()
     .requestMatchers("/api/v1/me","/api/v1/me/**").hasRole("CUSTOMER")
-    .requestMatchers("/api/v1/auth/password/change").authenticated()
+    .requestMatchers("/api/v1/auth/password/change").hasAnyRole("CUSTOMER","ADMIN","EDITOR")
     .requestMatchers("/api/v1/auth/logout").authenticated()
     .anyRequest().authenticated())
    .exceptionHandling(e->e.authenticationEntryPoint(entry).accessDeniedHandler(denied))
