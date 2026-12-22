@@ -16,7 +16,7 @@ ADM-2 completes the backend security foundation required for administrative work
 Principles:
 
 - Enforce security in the backend, including service/application methods; the UI is not a security boundary.
-- For every `/admin/**` request, validate the current account status and current role against the database, not solely claims embedded in an access JWT.
+- For every `/api/v1/api/v1/admin/**` request, validate the current account status and current role against the database, not solely claims embedded in an access JWT.
 - Apply V9 permission mappings and deny by default.
 - Keep successful administrative mutations and their audit event in the same transaction (fail closed if the audit insert fails).
 - Login success/failure and rejected-access events are best-effort, written in an independent transaction so the original failure/rollback cannot erase the event.
@@ -46,21 +46,22 @@ The following facts were verified from source on `BackendApp` at commit `1d51a79
 
 Source inspection also found these gaps:
 
-1. `/auth/refresh` validates a refresh JWT and issues a new token pair, but the inspected implementation does not persist refresh-token state, rotate/revoke a token family, or detect reuse of a previously used refresh token.
-2. `/auth/logout` currently returns 204 and does not revoke a refresh token/session.
-3. The JWT filter derives the current role from the token. It does not re-read the user role/status from the database on each `/admin/**` request.
-4. `SecurityConfig` has generic authenticated fallback; there is no dedicated, complete ADMIN/EDITOR + permission policy for `/admin/**`.
+1. `POST /api/v1/auth/refresh` validates the refresh JWT type, then calls `IdentityService.requireUser(subject)`. That method loads the user from the database and filters on `UserRecord.active()`. **Therefore the current refresh endpoint does reject a disabled/missing account** with an invalid-token response. This is an actual DB active-state check at refresh time, not merely a JWT claim check.
+2. Refresh currently issues a new access/refresh pair but does not persist token state, rotate a token family, detect reuse or revoke older refresh tokens. `POST /api/v1/auth/logout` currently returns 204 and does not revoke a refresh token/session.
+3. The JWT filter derives the current role from the token. It does not re-read the user role/status from the database on each `/api/v1/api/v1/admin/**` request.
+4. `SecurityConfig` has generic authenticated fallback; there is no dedicated, complete ADMIN/EDITOR + permission policy for `/api/v1/api/v1/admin/**`.
 5. The inspected `backend/src/main/java/com/classicstore/admin/` contains only `package-info.java`; no Admin controllers/services were evidenced there.
-6. The current refresh/BFF design in ADM-1 is a proposed architecture, not an implemented Next.js BFF session. BE-012 / ADM-3 remains the planned BFF phase.
+6. The current browser-facing BFF/cookie design in ADM-1 is a proposed architecture, not an implemented Next.js BFF session. BE-012 / ADM-3 remains the planned BFF phase. Backend refresh-token lifecycle is a separate backend responsibility and must not be deferred to BFF.
 7. Password change exists for an authenticated user, but no forced-first-login state is currently represented in the inspected user model/schema.
+8. The existing `IdentityIntegrationTest.passwordChangeDoesNotInvalidateExistingRefreshToken` explicitly verifies that a refresh token issued before password change still refreshes successfully afterward. The same implementation path is used after password reset: the password hash changes, but no JWT/session revocation state is changed.
 
-The gaps above must be closed in their appropriate ADM-2 / ADM-3 phases and verified by tests. Do not claim immediate revocation or refresh rotation until the corresponding backend and BFF behavior is implemented and tested.
+The gaps above must be closed in their appropriate ADM-2 / ADM-3 phases and verified by tests. Do not claim immediate revocation or refresh rotation until the corresponding backend and BFF behavior is implemented and tested. Password-reset tokens are separately fingerprinted using the current password hash, so a successful password change/reset invalidates previously issued reset tokens; this does **not** invalidate existing access or refresh JWTs.
 
 ### 2.3 First-login password change requires a schema change
 
 V1 defines `store.users` with identity, password hash, role and active status; it has no `must_change_password` (or equivalent) column. The inspected `UserRecord` / identity DTOs also have no such state.
 
-ADM-1-plan §7 and BE-017 require forced password change for the bootstrapped first ADMIN. Therefore the current schema does not support the required state. The implementation should use a new additive migration (expected V10) to add a persisted boolean such as `must_change_password`, with a safe default for existing accounts, and wire it through repository/model/authentication policy. Exact migration naming/default and behavior are implementation design details to validate before authorization. V1–V9 must remain unchanged.
+ADM-1-plan §7 and BE-017 require forced password change for the bootstrapped first ADMIN. Therefore the current schema does not support the required state. The implementation should use a new additive migration (expected V10) to add a persisted boolean such as `must_change_password`, with a safe default for existing accounts, and wire it through repository/model/authentication policy. For planning, the proposed column is `must_change_password BOOLEAN NOT NULL DEFAULT false`; this is a proposal, not an approved PO decision. Exact behavior is specified below and remains subject to PO review. V1–V9 must remain unchanged.
 
 The bootstrap-created ADMIN must be unable to use administrative functions until the initial password has been changed. The restriction must be enforced server-side, not just by a UI prompt. The password-change route must remain reachable; access and refresh flows must not provide a bypass. This requirement is part of ADM2-01 / BE-017, not deferred.
 
@@ -73,7 +74,7 @@ The bootstrap-created ADMIN must be unable to use administrative functions until
 Scope:
 
 - Preserve existing login and JWT mechanisms; add admin-specific boundary checks without weakening customer routes.
-- For every `/admin/**` request, load current user role and active status from the database and reject disabled, missing or role-revoked accounts on that request. No stale role claim may authorize an admin request.
+- For every `/api/v1/api/v1/admin/**` request, load current user role and active status from the database and reject disabled, missing or role-revoked accounts on that request. No stale role claim may authorize an admin request.
 - Allow only ADMIN/EDITOR through the outer admin boundary; permission-specific decisions are ADM2-02.
 - Implement one-time first ADMIN bootstrap through a protected operator command/local operational path. No public endpoint, public registration role parameter, default password or hard-coded credential.
 - Hash the supplied initial password using the existing password encoder; never log or echo it.
@@ -81,7 +82,7 @@ Scope:
 - Add the foundational Audit writer and connect the four initial event classes:
   - successful login;
   - failed login, including unknown identifier without storing the identifier/email;
-  - rejected access to `/admin/**`;
+  - rejected access to `/api/v1/api/v1/admin/**`;
   - successful first-ADMIN bootstrap.
 - Use the V9 `store.audit_events` schema. Use a strict allowlist for `action`, entity fields, `before_data`, `after_data` and `metadata`; never serialize arbitrary request bodies.
 - Login success/failure and rejected-access events are best-effort and use an independent transaction (`REQUIRES_NEW`). Bootstrap success is a successful administrative operation: write its event in the bootstrap transaction and fail closed if the audit insert fails, so bootstrap creation and its audit event commit together.
@@ -108,6 +109,9 @@ Existing files that may need modification:
 - `backend/src/main/java/com/classicstore/identity/TokenService.java`
 - `backend/src/main/java/com/classicstore/identity/security/JwtAuthenticationFilter.java`
 - `backend/src/main/resources/application.yml` (only if required for safe bootstrap configuration).
+- `backend/scripts/generate-migrations.py` (required to pin the V10 source commit/path/hash, generate V10, add its expected hash and include it in the exact migration list).
+- `backend/db-source.lock` (required generated update: V10 source metadata, migration count 10 and V10 migration hash).
+- `.github/workflows/backend-ci.yml` (required to fetch the immutable V10 source commit, verify generator/lock, expect 10 migrations, and add clean-apply plus V9-to-V10 upgrade checks).
 
 New files proposed:
 - `backend/src/main/java/com/classicstore/admin/bootstrap/AdminBootstrapCommand.java`
@@ -115,20 +119,27 @@ New files proposed:
 - `backend/src/main/java/com/classicstore/admin/bootstrap/AdminBootstrapRepository.java` (only if repository separation is needed).
 - `backend/src/main/java/com/classicstore/audit/AuditEventWriter.java`
 - `backend/src/main/java/com/classicstore/audit/AuditEventRepository.java` (only if repository separation is needed).
-- `backend/src/main/resources/db/migration/V10__admin_first_login_password_state.sql` (required if the persisted `must_change_password` design is confirmed).
+- `backend/db/reference/Classic_Store_V10.sql` (new immutable, versioned source-of-truth SQL; pin its exact source commit and SHA-256 in the generator and CI, following the V8/V9 source pattern).
+- `backend/src/main/resources/db/migration/V10__admin_first_login_password_state.sql` (generated from the pinned V10 source; required if the persisted `must_change_password` design is confirmed).
+- `backend/src/test/java/com/classicstore/admin/AdminSecurityProbeController.java` (test-only controller under test sources, not a production Admin API; exposes a minimal `/api/v1/admin/__test/security-probe` endpoint so MockMvc can exercise the real security chain before production Admin controllers exist).
+- `backend/src/test/java/com/classicstore/db/MigrationUpgradeV9ToV10IntegrationTest.java` (or equivalent test in the existing migration verification harness; proves V9 data is preserved and the V10 default is applied during upgrade).
 
 Tests proposed:
-- `backend/src/test/java/com/classicstore/admin/AdminSecurityIntegrationTest.java`
+- `backend/src/test/java/com/classicstore/admin/AdminSecurityIntegrationTest.java` (uses `AdminSecurityProbeController` to exercise the actual matcher/security chain without introducing a production Admin endpoint).
+- `backend/src/test/java/com/classicstore/admin/AdminSecurityProbeController.java` (test-only endpoint; must be registered only in test context and must not ship in the production artifact).
+- `backend/src/test/java/com/classicstore/db/MigrationUpgradeV9ToV10IntegrationTest.java` (clean V1–V10 apply and V9→V10 upgrade assertions; alternatively the same assertions may live in the CI migration verification script, but the test path and evidence must be explicit).
 - `backend/src/test/java/com/classicstore/admin/AdminBootstrapIntegrationTest.java`
 - `backend/src/test/java/com/classicstore/audit/AuditEventWriterIntegrationTest.java`
 - Update `backend/src/test/java/com/classicstore/identity/IdentityIntegrationTest.java` only for changed login/password behavior.
+
+Migration pipeline note: the current generator is `backend/scripts/generate-migrations.py` (not `backend/db/tools/...`); the lock file is `backend/db-source.lock`; the existing workflow is `.github/workflows/backend-ci.yml`. V10 must follow the established immutable-source pipeline: add a new source file under `backend/db/reference/`, pin the exact immutable source commit and SHA-256 in the generator, generate the Flyway migration and lock, and extend CI to fetch that source and verify both a clean V1–V10 install and an upgrade from V9 to V10. V1–V9 hashes and source pins must remain unchanged.
 
 This list is a proposed allowlist for PO review, not blanket permission. If implementation needs any unlisted file, dependency, workflow, migration-tooling change or API-contract change, stop and ask before touching it.
 
 **ADM2-01 acceptance tests:**
 
-- Anonymous request to a protected `/admin/**` route returns 401.
-- Authenticated CUSTOMER request to `/admin/**` returns 403.
+- Anonymous request to a protected `/api/v1/api/v1/admin/**` route returns 401.
+- Authenticated CUSTOMER request to `/api/v1/api/v1/admin/**` returns 403.
 - ADMIN and EDITOR with active accounts pass the outer role boundary (permission checks remain ADM2-02).
 - Disabled user is denied on the next admin request even if the JWT remains unexpired.
 - User whose role was changed/revoked in DB is denied on the next admin request even if the JWT contains the old role.
@@ -137,6 +148,8 @@ This list is a proposed allowlist for PO review, not blanket permission. If impl
 - Bootstrap rejects if an ADMIN already exists; it creates no public bootstrap endpoint.
 - Two simultaneous bootstrap attempts produce exactly one ADMIN and one success event; the other attempt is rejected.
 - Bootstrapped ADMIN is forced to change password before any admin operation; successful password change clears the restriction, and refresh cannot bypass it.
+- `POST /api/v1/auth/refresh` for an inactive account returns 401; add/retain a regression test for this verified current behavior.
+- Password-change and password-reset tests assert the `must_change_password` state is cleared only according to the approved policy. Existing access/refresh tokens must be rejected after a password change/reset once the proposed revocation/version mechanism is implemented; until then, the current known behavior is that the pre-change refresh token remains valid, as proven by the existing integration test.
 - Login success and failure events are written; failure for unknown identifier does not persist the identifier/email.
 - Login events carry the request IP; rejected-access events carry no IP and no User-Agent.
 - Anonymous rejection has NULL actor; authenticated rejected actor is recorded only if safely established; path/method and correlation ID may be stored as allowlisted metadata.
@@ -155,9 +168,23 @@ This list is a proposed allowlist for PO review, not blanket permission. If impl
 - Keep separate permissions for create/update, publish, archive/restore, price and inventory changes.
 - A product create/update request cannot smuggle a price or inventory change without `PRICE_WRITE` / `INVENTORY_WRITE`; archive state cannot be changed through a generic update payload without the archive permission.
 - `USER_MANAGE`, `AUDIT_READ` and `SETTINGS_WRITE` remain ADMIN-only under the V9 mapping. No role matrix changes without a new migration and PO approval.
-- Recheck current role/status for `/admin/**` as defined in ADM2-01; define and test cache/invalidation only if proposed.
+- Recheck current role/status for `/api/v1/api/v1/admin/**` as defined in ADM2-01; define and test cache/invalidation only if proposed.
 
-### ADM2-03 — Audit integration for administrative operations
+### ADM2-03 — Backend refresh-token lifecycle and audit integration
+
+**Backend refresh-token lifecycle (explicit backend scope):**
+
+- Add persistent refresh-token/session state with hashed token identifiers (never store raw refresh JWTs), expiry, revocation state and a token-family/session identifier.
+- Implement refresh rotation atomically: consume/revoke the presented refresh token and issue exactly one successor; concurrent reuse must not produce multiple valid successors.
+- Detect reuse of a rotated/revoked refresh token and revoke the associated token family/session according to the approved security policy.
+- Implement logout revocation and define whether logout revokes the current token or the whole session family.
+- Password change and password reset must revoke all prior refresh sessions (or increment an equivalent persisted token-version/security-stamp value checked by refresh). Existing access JWT behavior must also be defined: either enforce a DB-backed token version/session check on every protected request or explicitly accept access-token validity only until its short expiry. Admin requests still require the per-request active-role DB check in ADM2-01.
+- Keep disabled-account rejection at refresh; add tests for inactive user, password change, password reset, logout, expired token, replay/reuse and concurrent refresh.
+- This backend lifecycle is owned by ADM-2, proposed as ADM2-03 and a proposed new tracked task **BE-018 (Refresh Token Lifecycle)**, subject to checking task-ID availability and PO approval. It is not delegated to BE-012 / ADM-3.
+
+**BFF boundary:** BE-012 / ADM-3 owns browser-facing BFF session/cookie transport, CSRF and frontend integration. It consumes the backend refresh/revocation contract; it does not own backend token-family persistence or revocation.
+
+**Audit integration for administrative operations:**
 
 **Goal:** extend the ADM2-01 writer to all actual admin operations.
 
@@ -194,7 +221,7 @@ This mapping is a proposed reconciliation, not a register status change or a fin
 ### ADM2-05 — Security regression and hardening
 
 - Run the full positive and negative authorization matrix for ADMIN, EDITOR, CUSTOMER, operational roles, disabled users and revoked roles.
-- Verify every `/admin/**` route has an explicit permission classification and default-deny behavior.
+- Verify every `/api/v1/api/v1/admin/**` route has an explicit permission classification and default-deny behavior.
 - Verify direct service invocation cannot bypass method-level enforcement.
 - Verify price/inventory/archive field tampering and privilege escalation attempts are rejected.
 - Verify login rate limiting, token validation, refresh/revocation behavior and BFF integration with ADM-3; do not claim rotation/revocation until implemented.
@@ -223,7 +250,7 @@ Before any hosted deployment:
 |---|---|---|---|
 | Login success | Record | Authenticated user | Best-effort, independent transaction |
 | Login failure, including unknown identifier | Record | NULL if not safely resolved | Best-effort, independent transaction; do not store the submitted identifier/email |
-| Rejected `/admin/**` access | Do not record | NULL for anonymous; known actor only when safely established | Best-effort, independent transaction |
+| Rejected `/api/v1/api/v1/admin/**` access | Do not record | NULL for anonymous; known actor only when safely established | Best-effort, independent transaction |
 | Successful first-ADMIN bootstrap | Do not record unless later explicitly approved; default no IP | New ADMIN | Same transaction as bootstrap; fail closed |
 | Successful admin mutation | Do not record under current policy | Acting admin | Same transaction as mutation; fail closed |
 
@@ -236,12 +263,12 @@ Additional rules:
 
 ## 6. Decisions still open — PO review required
 
-1. **BE-009 hierarchy:** umbrella parent for BE-013/BE-014, or narrowed shared API-foundation task?
-2. **Image metadata/API scope:** ADM2-04 or ADM-6 / BE-010? Upload/storage adapter remains ADM-6 by default.
-3. **ADM-3 boundary:** confirm that BFF session, cookie, refresh rotation/reuse detection, logout revocation, CSRF and browser-facing session work remain BE-012 / ADM-3 rather than ADM-2.
-4. **First-login schema detail:** approve V10 boolean name/default and exact restricted-route policy for `must_change_password`. The requirement itself is not open: forced change is mandatory under ADM-1-plan §7 and BE-017.
-5. **Bootstrap invocation/secret source:** operator command versus one-time local operational tool; secret source must be stdin or protected environment/secret store, never command-line argument or logs.
-6. **Bootstrap actor/IP metadata:** default is actor=new ADMIN and no IP; confirm if an operator identity/audit attribution is required.
+1. **BE-009 hierarchy:** proposed decision is BE-009 as umbrella parent, with BE-013 and BE-014 as child delivery tasks. This is not approved until PO confirms.
+2. **Image metadata/API scope:** proposed decision is all image upload/storage and related image API scope remain ADM-6 / BE-010. This is not approved until PO confirms.
+3. **ADM-3 boundary:** confirm that BFF session, cookie, CSRF and browser-facing session work remain BE-012 / ADM-3. Backend refresh rotation/reuse detection and logout/password-change/password-reset revocation are proposed ADM2-03 / BE-018 responsibilities.
+4. **First-login schema detail:** proposed V10 boolean is `must_change_password BOOLEAN NOT NULL DEFAULT false`; approve the column name/default and exact restricted-route policy. The requirement itself is not open: forced change is mandatory under ADM-1-plan §7 and BE-017.
+5. **Bootstrap invocation/secret source:** proposed operator command; secret supplied through stdin or protected environment/secret store, never command-line argument or logs. This remains a PO decision.
+6. **Bootstrap actor/IP metadata:** proposed no IP; actor=new ADMIN. Confirm if an operator identity/audit attribution is required.
 7. **Login IP trust boundary:** approved proxy list and how the actual client IP is derived in local vs hosted environments.
 8. **Runtime DB role timing:** provision/test locally during ADM-2 or defer provisioning to deployment preparation; in either case it is mandatory before hosting.
 9. **Category archive visibility:** navigation, homepage category grid and catalog filters remain undecided in the project records and must be resolved before category API behavior is finalized.
