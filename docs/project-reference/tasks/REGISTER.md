@@ -46,14 +46,14 @@ Only these statuses are permitted: Planned, In progress, In review, Merged, Done
 | BE-006 | B6 | Coupons | Planned | — | — | — | Not required | — | DB V2, B3 | Planned; no task file | 2026-11-23 |
 | BE-007 | B7 | Returns, inventory and administration | Planned | — | — | — | Not required | — | DB V3–V7, ADM | Planned; no task file | 2026-11-23 |
 | BE-008 | ADM-1 | Auth, ADMIN/EDITOR permissions and append-only audit — staged implementation | In progress | [#39](https://github.com/mosalah00x-source/classic-store-New/pull/39) merged | `1d51a796445d3326be002ff16d65468cfe72ae83` | [Run #205](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46851640254) — push on exact Merge SHA; success; all 3 jobs passed; generator checks and V1–V9 clean/upgrade plus audit guard tests verified | Not required | [USER] V9 schema-only scope approved; Create a merge commit used per PO decision | ADM-1 schema V8/V9; ADM-2 enforcement and application audit integration remain | [ADM-1-plan.md](../ADM-1-plan.md) | 2026-12-02 |
-| BE-009 | ADM-2 | Admin API for categories/products/variants/images | Planned | — | — | — | Not required | — | ADM-1 | [ADM-EPIC.md](./ADM-EPIC.md) | 2026-11-23 |
+| BE-009 | ADM-2 | Admin API for categories/products/variants/images | Planned | — | — | — | Not required | — | ADM-1 | [ADM-2-plan.md](../ADM-2-plan.md) — umbrella mapping proposed; PO hierarchy decision open | 2026-12-22 |
 | BE-010 | ADM-6 | Image upload/storage adapter and homepage content | Planned | — | — | — | Not required | — | ADM-1, ADM-2 | ADMIN-0 roadmap | 2026-11-23 |
 | BE-011 | ADM-7 | Orders/users/settings administration | Planned | — | — | — | Not required | — | Cart/checkout, ADM | ADMIN-0 roadmap | 2026-11-23 |
 | BE-015 | ADM-8 | Admin hardening and acceptance APIs/security | Planned | — | — | — | Not required | — | ADM-1–ADM-7 | ADMIN-0 roadmap | 2026-11-23 |
 | BE-016 | Price contract | Define compareAtPrice, backend-derived discountPercent and isNew in OpenAPI/API and tests | Planned | — | — | — | Not required | — | ADM-5; PO decisions | Planned; no task file | 2026-11-23 |
-| BE-017 | First Admin bootstrap | One-time protected first-admin creation, forced password change; public signup CUSTOMER-only | Planned | — | — | — | Not required | — | ADM-1 approval | Planned; no task file | 2026-11-23 |
-| BE-014 | ADM-5 | Product/variant/price management API | Planned | — | — | — | Not required | — | ADM-2 | ADMIN-0 roadmap | 2026-11-23 |
-| BE-013 | ADM-4 | Category management API and lifecycle rules | Planned | — | — | — | Not required | — | ADM-2 | ADMIN-0 roadmap | 2026-11-23 |
+| BE-017 | First Admin bootstrap | One-time protected first-admin creation, forced password change; public signup CUSTOMER-only | Planned | — | — | — | Not required | — | ADM-1 approval | [ADM-2-plan.md](../ADM-2-plan.md) — mapped to ADM2-01; proposal only | 2026-12-22 |
+| BE-014 | ADM-5 | Product/variant/price management API | Planned | — | — | — | Not required | — | ADM-2 | [ADM-2-plan.md](../ADM-2-plan.md) — mapped to products slice in ADM2-04; proposal only | 2026-12-22 |
+| BE-013 | ADM-4 | Category management API and lifecycle rules | Planned | — | — | — | Not required | — | ADM-2 | [ADM-2-plan.md](../ADM-2-plan.md) — mapped to categories-first slice in ADM2-04; proposal only | 2026-12-22 |
 | BE-012 | ADM-3 | Admin frontend shell and Next.js BFF session | Planned | — | — | — | Not required | — | ADM-1 | ADMIN-0 roadmap | 2026-11-23 |
 
 ## Database (DB)
