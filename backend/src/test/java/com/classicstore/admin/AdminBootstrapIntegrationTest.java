@@ -18,6 +18,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @Testcontainers
 @SpringBootTest
@@ -40,6 +41,30 @@ class AdminBootstrapIntegrationTest {
 
     @Test
     void concurrentBootstrapCreatesExactlyOneAdminAndOneAuditEvent() throws Exception {
+        jdbc.execute("""
+                CREATE OR REPLACE FUNCTION store.reject_test_bootstrap_audit()
+                RETURNS trigger LANGUAGE plpgsql AS $
+                BEGIN
+                    RAISE EXCEPTION 'test bootstrap audit failure';
+                END;
+                $;
+                """);
+        jdbc.execute("""
+                CREATE TRIGGER trg_test_reject_bootstrap_audit
+                BEFORE INSERT ON store.audit_events
+                FOR EACH ROW EXECUTE FUNCTION store.reject_test_bootstrap_audit()
+                """);
+        try {
+            assertThatThrownBy(() ->
+                    bootstrap.bootstrap("rollback-admin@example.test", "integration-" + System.nanoTime()))
+                    .isInstanceOf(RuntimeException.class);
+        } finally {
+            jdbc.execute("DROP TRIGGER trg_test_reject_bootstrap_audit ON store.audit_events");
+            jdbc.execute("DROP FUNCTION store.reject_test_bootstrap_audit()");
+        }
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM store.users WHERE role='ADMIN'", Integer.class)).isZero();
+
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService pool = Executors.newFixedThreadPool(2);
