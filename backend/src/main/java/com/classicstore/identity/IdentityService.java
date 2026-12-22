@@ -30,6 +30,20 @@ public class IdentityService {
   return u;
  }
  public IdentityDtos.TokenResponse issue(UserRecord u){return new IdentityDtos.TokenResponse(tokens.issue(u,"access"),tokens.issue(u,"refresh"),"Bearer",props.jwt().accessTtl().toSeconds());}
+ public IdentityDtos.TokenResponse refresh(io.jsonwebtoken.Claims claims){
+  UserRecord u=users.byId(tokens.subject(claims)).orElseThrow(()->err("INVALID_TOKEN",401));
+  if(!u.active())throw err("INVALID_TOKEN",401);
+  String tokenRole=claims.get("role",String.class);
+  boolean adminToken="ADMIN".equals(tokenRole)||"EDITOR".equals(tokenRole);
+  boolean adminAccount="ADMIN".equals(u.role())||"EDITOR".equals(u.role());
+  if(adminToken||adminAccount){
+   if(!adminToken||!u.role().equals(tokenRole))throw err("FORBIDDEN",403);
+   Object version=claims.get("token_version");
+   if(!(version instanceof Number number)||number.longValue()!=u.tokenVersion())throw err("INVALID_TOKEN",401);
+   if(u.mustChangePassword())throw err("FORBIDDEN",403);
+  }
+  return issue(u);
+ }
  public UserRecord requireUser(UUID id){return users.byId(id).filter(UserRecord::active).orElseThrow(()->err("UNAUTHENTICATED",401));}
  @Transactional public UserRecord updateProfile(UUID id,IdentityDtos.ProfilePatchRequest r){
   requireUser(id);
@@ -56,8 +70,8 @@ public class IdentityService {
  }
  private static String blank(String s){return s==null||s.isBlank()?null:s;}
  private static BusinessException err(String code,int status){
-  String ar=switch(code){case "EMAIL_OR_PHONE_REQUIRED"->"مطلوب بريد إلكتروني أو رقم هاتف";case "EMAIL_ALREADY_REGISTERED"->"البريد الإلكتروني مسجل مسبقًا";case "PHONE_ALREADY_REGISTERED"->"رقم الهاتف مسجل مسبقًا";case "INVALID_CREDENTIALS"->"البريد الإلكتروني أو كلمة المرور غير صحيحة";case "INVALID_TOKEN"->"رمز الدخول غير صالح أو منتهٍ";case "UNAUTHENTICATED"->"يجب تسجيل الدخول";default->"بيانات الإدخال غير صحيحة";};
-  String en=switch(code){case "EMAIL_OR_PHONE_REQUIRED"->"Email or phone is required";case "EMAIL_ALREADY_REGISTERED"->"Email is already registered";case "PHONE_ALREADY_REGISTERED"->"Phone is already registered";case "INVALID_CREDENTIALS"->"Invalid email or password";case "INVALID_TOKEN"->"Invalid or expired token";case "UNAUTHENTICATED"->"Authentication required";default->"Invalid input data";};
+  String ar=switch(code){case "EMAIL_OR_PHONE_REQUIRED"->"مطلوب بريد إلكتروني أو رقم هاتف";case "EMAIL_ALREADY_REGISTERED"->"البريد الإلكتروني مسجل مسبقًا";case "PHONE_ALREADY_REGISTERED"->"رقم الهاتف مسجل مسبقًا";case "INVALID_CREDENTIALS"->"البريد الإلكتروني أو كلمة المرور غير صحيحة";case "INVALID_TOKEN"->"رمز الدخول غير صالح أو منتهٍ";case "UNAUTHENTICATED"->"يجب تسجيل الدخول";case "FORBIDDEN"->"ليس لديك صلاحية لهذا الإجراء";default->"بيانات الإدخال غير صحيحة";};
+  String en=switch(code){case "EMAIL_OR_PHONE_REQUIRED"->"Email or phone is required";case "EMAIL_ALREADY_REGISTERED"->"Email is already registered";case "PHONE_ALREADY_REGISTERED"->"Phone is already registered";case "INVALID_CREDENTIALS"->"Invalid email or password";case "INVALID_TOKEN"->"Invalid or expired token";case "UNAUTHENTICATED"->"Authentication required";case "FORBIDDEN"->"Administrative access is not allowed";default->"Invalid input data";};
   return new BusinessException(code,ar,en,HttpStatus.valueOf(status),Map.of());
  }
 }
