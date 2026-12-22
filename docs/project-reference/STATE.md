@@ -141,3 +141,15 @@
 - PostgreSQL transaction-scoped advisory lock is documented for serializing first-ADMIN bootstrap without a schema migration, subject to one transaction/connection covering lock, ADMIN check, insert and audit insert.
 - The plan maps BE-017 to ADM2-01 and BE-013/BE-014 to the category-first/product-second delivery in ADM2-04. BE-009 remains a proposed umbrella task; task hierarchy and image metadata scope are explicitly left for PO decision. No task status changed.
 - **Authorization:** no ADM2-01 or later implementation is approved. No code, migration, dependency, branch or PR was created. This checkpoint is documentation only.
+
+
+## ADM-2 plan refinement — 2026-12-22
+
+- Updated [ADM-2-plan.md](./ADM-2-plan.md) in commit `a38b63b091a5f1c353c4118bd2c827cce752106d`.
+- Backend source rechecked at `BackendApp` commit `1d51a796445d3326be002ff16d65468cfe72ae83`: application context path is root (no servlet context-path configured); planned Admin matcher is `/api/v1/admin/**`, while login/refresh remain `/api/v1/auth/**`.
+- `POST /api/v1/auth/refresh` calls `requireUser`, which checks the current DB account is active; disabled/missing users are rejected. Existing test `passwordChangeDoesNotInvalidateExistingRefreshToken` confirms old refresh tokens remain usable after password change. Reset-token fingerprints depend on password hash, so old reset tokens become invalid after password change/reset; JWTs are not similarly invalidated.
+- Corrected V10 pipeline paths: `backend/db/reference/Classic_Store_V10.sql` (new immutable source), `backend/scripts/generate-migrations.py`, `backend/db-source.lock`, `backend/src/main/resources/db/migration/V10__admin_first_login_password_state.sql`, and `.github/workflows/backend-ci.yml`; added clean V1–V10 and V9→V10 upgrade verification requirements.
+- Added test-only Admin security probe/controller path to verify 401/403 and ADMIN/EDITOR access before production Admin controllers exist.
+- Backend refresh-token rotation/reuse detection/logout/password-change/reset revocation is proposed as ADM2-03 and a proposed BE-018 task; BE-012 / ADM-3 remains BFF/cookie/CSRF scope. BE-018 ID availability is not yet verified.
+- PO decision suggestions remain proposals only: V10 `must_change_password BOOLEAN NOT NULL DEFAULT false`, operator-command bootstrap with secret via stdin/protected environment, no bootstrap IP, BE-009 umbrella with BE-013/BE-014 children, and image scope in ADM-6. No proposal is recorded as an approved decision.
+- No implementation authorization was granted; no backend code, migration, CI workflow, branch or PR was changed.
