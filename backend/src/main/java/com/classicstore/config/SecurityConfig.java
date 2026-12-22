@@ -34,7 +34,7 @@ public class SecurityConfig {
  @Bean SecurityFilterChain securityFilterChain(HttpSecurity http,ObjectMapper mapper,
    CorrelationIdFilter correlationIdFilter,JwtAuthenticationFilter jwtFilter,CorsConfigurationSource corsConfigurationSource,AuditEventWriter audit)throws Exception {
   AuthenticationEntryPoint entry=(request,response,ex)->{
-   if(request.getRequestURI().startsWith("/api/v1/admin/"))try{audit.rejectedAdminAccess(request);}catch(Exception ignored){}
+   if((request.getRequestURI().equals("/api/v1/admin") || request.getRequestURI().startsWith("/api/v1/admin/")))try{audit.rejectedAdminAccess(request);}catch(Exception ignored){}
    boolean invalid=Boolean.TRUE.equals(request.getAttribute("identity.invalidToken"));
    write(mapper,response,HttpStatus.UNAUTHORIZED,invalid
     ? new ApiError("INVALID_TOKEN","رمز الدخول غير صالح أو منتهٍ","Invalid or expired token",traceId(request),Map.of())
