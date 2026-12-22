@@ -1119,3 +1119,47 @@ Inspected `BackendApp` at exact HEAD `1d51a796445d3326be002ff16d65468cfe72ae83`:
 - **Remaining:** complete exact-Head CI verification; inspect backend tests and migration logs; correct any issues only within allowlist; verify transaction and security semantics. Later Ready/Merge requires separate PO decision.
 - **Waiting:** Run #51069522003 completion.
 - **Next:** inspect remaining CI jobs and logs; keep PR #40 Draft. No ADM2-02 or BE-018 work.
+
+
+## 2026-12-22 — ADM2-01 exact-Head CI passed; PR remains Draft [GH]
+
+### Exact current PR state
+
+- PR #40: https://github.com/mosalah00x-source/classic-store-New/pull/40
+- State: Open, Draft=true, merged=false. No Ready or Merge action.
+- Base: BackendApp at 1d51a796445d3326be002ff16d65468cfe72ae83.
+- Current Head SHA: dd7e59398019e89950bdd8c7de7a23c828f998a7.
+- Current changed-file count: 18; compare confirms all paths remain within the approved ADM2-01 allowlist. No V1–V9 source or migration path changed.
+
+### Exact-Head CI [GH]
+
+- Run #51071668445: https://github.com/mosalah00x-source/classic-store-New/actions/runs/51071668445
+- Event: pull_request; exact head SHA dd7e59398019e89950bdd8c7de7a23c828f998a7; overall conclusion success.
+- Jobs: api-lint success; verify migrations success; backend success.
+- Migration verification:
+  - generator --check and --check --self-test passed;
+  - all 10 migration hashes and pinned V1–V10 sources validated;
+  - clean V1–V10 apply passed and Flyway rerun reported schema up to date;
+  - V1–V9 upgrade to V10 passed; a pre-existing CUSTOMER row retained its data and received defaults must_change_password=false and token_version=0;
+  - configured application/Flyway username check passed;
+  - audit_events UPDATE/DELETE/TRUNCATE guard checks passed.
+- Backend Maven verify: 51 tests, 0 failures, 0 errors, 0 skipped; BUILD SUCCESS.
+- New integration tests: AdminBootstrapIntegrationTest 1/1 passed; AdminSecurityIntegrationTest 12/12 passed. Existing IdentityIntegrationTest 16/16, CatalogIntegrationTest 16/16, API contract 4/4 and remaining backend tests also passed.
+- Earlier run #51071201419 failed two test setup cases because the SQL function body delimiter in the new test trigger statements was malformed. The test SQL was corrected within the same allowlisted test files; exact-Head Run #51071668445 then passed. Do not treat the earlier failed run as the final result.
+
+### Implementation evidence and boundaries
+
+- V10 source pin remains 02813dae9dd068447c8e397e1b1ddd172ae570a1. V10 adds only must_change_password BOOLEAN NOT NULL DEFAULT false and token_version BIGINT NOT NULL DEFAULT 0.
+- Current access-token filter rechecks active state and DB role/version for ADMIN/EDITOR tokens, including rejecting missing/stale token_version; admin routes additionally block must_change_password. ADMIN/EDITOR refresh checks current account/role/version and forced-change state before issuing tokens.
+- Admin password change/reset update password hash, clear must_change_password and increment token_version via the same repository update statement. Customer token behavior and customer password-change refresh behavior remain covered by existing integration tests.
+- Bootstrap uses a transaction-scoped PostgreSQL advisory lock; the bootstrap integration test proves concurrent attempts yield one ADMIN and one successful bootstrap audit event. It also injects an audit insert failure and verifies the ADMIN insert rolls back.
+- Login success/failure and rejected admin access use best-effort independent audit transactions; tests inject audit insert failure and verify login/rejection HTTP behavior remains intact. Bootstrap audit remains fail-closed in the bootstrap transaction.
+- Bootstrap command is protected by ADMIN_BOOTSTRAP_ENABLED, ADMIN_BOOTSTRAP_EMAIL and ADMIN_BOOTSTRAP_PASSWORD environment settings. It has no public endpoint and does not accept the password as a CLI argument. Bootstrap audit actor is the new ADMIN; no IP is recorded. Login IP is the direct remote address; forwarded headers are not trusted.
+- ADM2-02 permission enforcement, ADM2-03 administrative-operation audit integration, BE-018 refresh rotation/reuse detection, and all later phases remain out of scope.
+
+### R-01 handoff
+
+- **Done:** ADM2-01 implementation PR opened; exact base and allowlist verified; V10 migration pipeline and security/bootstrap/audit integration tests passed on exact current Head SHA; all three CI jobs succeeded; docs reconciled.
+- **Remaining:** PO source review and explicit decision whether to authorize Ready. No merge authorization is given.
+- **Waiting:** PO review. PR #40 remains Draft.
+- **Next:** PO reviews PR #40; keep it Draft unless PO explicitly authorizes Ready. Merge requires a separate PO action using Create a merge commit only.
