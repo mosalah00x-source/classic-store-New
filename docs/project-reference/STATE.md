@@ -3,7 +3,7 @@
 **Repository:** mosalah00x-source/classic-store-New
 **Branch:** docs/project-reference (canonical documentation branch; documentation-only updates are committed directly without a PR)
 **Last updated:** 2026-12-22
-**Task status snapshot:** DB-008 = `Merged` (not Done); BE-008 = `In progress`. `tasks/REGISTER.md` is the canonical task-status table.
+**Task status snapshot:** DB-008 = `Merged` (not Done); DB-009 = `Merged` (not Done); BE-008 = `In progress`; BE-017 = `In progress`. `tasks/REGISTER.md` is the canonical task-status table.
 **Basis:** live GitHub review on 2026-12-01. PR #38 is merged to `BackendApp` at exact Merge SHA `e761928f34d3419b1b0ccf1dcc6267e00300dba8` (13:06:45 UTC); merge commit has two parents and pinned V8 source commit `ba3169f71dcf72924b3772221f2c4bcb18d1d76c` is an ancestor of the merge. Backend CI push Run #201 / [46652940802](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46652940802) completed `success` on that exact Merge SHA. All three jobs (`verify migrations`, `api-lint`, `backend`) succeeded. The `verify migrations` log confirms `generate-migrations.py --check`, pinned V1–V7/V8 sources and all eight migration hashes, hash-tamper self-tests, clean V1–V8 on PostgreSQL 16 / Flyway 10.20.1, Flyway idempotence, migration invariants, and V1–V7-to-V8 upgrade with EDITOR absent before V8 and present after, followed by an idempotent rerun. The branch-retention gates are satisfied; PO may now delete `backend/adm-1-v8-editor-role`.
 
 > This file is the single entry point for every session. Read it first, then `tasks/REGISTER.md`, then the latest entry in `tasks/RECONCILIATION-LOG.md`. Do not duplicate REGISTER content here. Follow [WORKING-RULES.md](./WORKING-RULES.md), Rule R-01, for every unfinished-task handoff.
@@ -163,3 +163,21 @@
 - ADMIN/EDITOR password change (forced or ordinary) and reset update password hash, clear must_change_password and increment token_version in one transaction. Previous ADMIN/EDITOR access and refresh tokens are rejected; customer behavior is unchanged.
 - BE-018 is a separate Planned Backend task for refresh-token rotation, reuse detection, token-family revocation and logout revocation; it is not part of ADM2-03 audit integration. Its ID was absent from the current REGISTER before this addition.
 - ADM2-01 remains not authorized. No implementation is authorized.
+
+
+## ADM2-01 implementation opened as Draft — 2026-12-22
+
+- PO explicitly authorized ADM2-01 only and approved the four implementation decisions: operator-command bootstrap with password from stdin/protected environment; bootstrap actor is the new ADMIN with no IP; login IP uses the direct connection address and ignores X-Forwarded-For until deployment topology is defined; the plan's ADM2-01 file allowlist is approved and any extra file requires stopping for PO approval.
+- Verified immediately before branching that BackendApp was exactly 1d51a796445d3326be002ff16d65468cfe72ae83. Created backend/adm-2-01-auth-bootstrap from that exact SHA.
+- Opened [PR #40](https://github.com/mosalah00x-source/classic-store-New/pull/40) as Draft to BackendApp; PR remains Open / Draft / not merged. Head SHA: 417c88df15f37b76f3c388573ebac2b01b105d84; base SHA: 1d51a796445d3326be002ff16d65468cfe72ae83.
+- The PR changes 18 files, all within the approved ADM2-01 allowlist: .github/workflows/backend-ci.yml, backend/db-source.lock, backend/db/reference/Classic_Store_V10.sql, backend/scripts/generate-migrations.py, backend/src/main/java/com/classicstore/admin/bootstrap/AdminBootstrapCommand.java, backend/src/main/java/com/classicstore/admin/bootstrap/AdminBootstrapService.java, backend/src/main/java/com/classicstore/audit/AuditEventWriter.java, backend/src/main/java/com/classicstore/config/SecurityConfig.java, backend/src/main/java/com/classicstore/identity/IdentityController.java, backend/src/main/java/com/classicstore/identity/IdentityRepository.java, backend/src/main/java/com/classicstore/identity/IdentityService.java, backend/src/main/java/com/classicstore/identity/TokenService.java, backend/src/main/java/com/classicstore/identity/UserRecord.java, backend/src/main/java/com/classicstore/identity/security/JwtAuthenticationFilter.java, backend/src/main/resources/db/migration/V10__admin_first_login_password_state.sql, backend/src/test/java/com/classicstore/admin/AdminBootstrapIntegrationTest.java, backend/src/test/java/com/classicstore/admin/AdminSecurityIntegrationTest.java, and backend/src/test/java/com/classicstore/admin/AdminSecurityProbeController.java.
+- V10 source is pinned to commit 02813dae9dd068447c8e397e1b1ddd172ae570a1; V1–V9 sources and migrations are unchanged in the compare result.
+- Initial PR CI Run #51069522003 ([run](https://github.com/mosalah00x-source/classic-store-New/actions/runs/51069522003)) is on the exact Head SHA. api-lint succeeded. verify migrations passed generator check and hash-tamper self-test and was still applying clean V1–V10 PostgreSQL migrations at the last check. Backend job and final CI outcome are not yet verified.
+- No ADM2-02, ADM2-03 audit integration, BE-018 rotation/reuse detection, Ready transition, or Merge action was performed.
+
+### R-01 handoff
+
+- **Done:** exact base verified; scoped branch created; one Draft PR opened; 18 changed paths checked against the approved allowlist; V10 source/generator/lock/migration/CI scaffolding committed.
+- **Remaining:** wait for Run #51069522003; verify clean V1–V10, Flyway rerun, V9→V10 upgrade/defaults, backend Maven tests, and inspect any failures on the exact Head SHA. Re-run/repair only within the allowlist. Review code for transactional audit and bootstrap behavior before any future Ready request.
+- **Waiting:** CI evidence; no Ready or Merge authorization.
+- **Next:** inspect the remaining jobs/logs for Run #51069522003 on Head SHA 417c88df15f37b76f3c388573ebac2b01b105d84. Keep PR #40 Draft.
