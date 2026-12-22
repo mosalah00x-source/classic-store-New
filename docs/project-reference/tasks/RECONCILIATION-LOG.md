@@ -990,3 +990,44 @@ The PO provided the following explicit executive authorization for one implement
 - **Remaining:** PO may delete V8/V9 branches; review ADM-2 plan only; Visual QA evidence remains pending.
 - **Waiting:** PO decisions on ADM-2 boundaries and runtime identity details before deployment.
 - **Next:** deliver ADM-2 review plan only. No branch, PR, code change, or implementation authorized.
+
+
+## 2026-12-22 — ADM-2 plan and source reconciliation
+
+### Scope
+
+Documentation-only update on `docs/project-reference`:
+- Created `docs/project-reference/ADM-2-plan.md`.
+- Updated `STATE.md` with the planning checkpoint and explicit non-authorization.
+- Updated only the BE-009, BE-013, BE-014 and BE-017 task-file pointers in `REGISTER.md`; all task statuses remain Planned/In progress as previously recorded.
+- No application code, migration, dependency, OpenAPI file, branch or PR was created.
+
+### Backend source facts [GH]
+
+Inspected `BackendApp` at exact HEAD `1d51a796445d3326be002ff16d65468cfe72ae83`:
+- `IdentityController.java` contains `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh` and `POST /api/v1/auth/logout`.
+- `IdentityService.java` performs credential validation and active-user check during login.
+- `TokenService.java` issues and parses access/refresh JWTs; `JwtAuthenticationFilter.java` validates access-token type and derives role authority from token claims.
+- `SecurityConfig.java` configures stateless security and 401/403 handlers, but the inspected filter/config does not re-read current role/status from DB for every `/admin/**` request and has no complete permission enforcement.
+- `backend/src/main/java/com/classicstore/admin/` contains only `package-info.java`; no Admin controller/service implementation was evidenced.
+- Existing refresh endpoint reissues tokens after validating a refresh JWT; inspected code does not implement refresh rotation/reuse detection or token-family revocation. Logout currently returns 204 without revocation.
+- V1 `store.users` table has no first-login password-change state. ADM-1-plan §7 and BE-017 require it; plan therefore identifies an additive V10 as the expected solution. V1–V9 remain unchanged.
+
+### Bootstrap concurrency and audit design [PLAN]
+
+- PostgreSQL transaction-scoped `pg_advisory_xact_lock` can serialize bootstrap attempts without a schema migration if the same fixed lock key is acquired inside the same transaction/connection as the ADMIN existence check, insert and audit insert.
+- Login success/failure and access rejection use independent best-effort audit transactions. Login IP only; no IP or User-Agent for rejected access. Unknown login identifier is not persisted.
+- Successful bootstrap audit is part of the bootstrap transaction and fail-closed.
+- No implementation or runtime concurrency test was run; these are design requirements for the future authorized implementation.
+
+### Scope reconciliation [PLAN]
+
+- BE-017 is mapped to ADM2-01.
+- BE-013 categories and BE-014 products are mapped to the categories-first/products-second sequence in ADM2-04.
+- BE-009 remains a proposed umbrella parent; whether it is umbrella-only or narrowed to shared API foundations, and where image metadata APIs belong, remain PO decisions.
+- No task status was changed. This documentation does not authorize ADM2-01.
+
+### Evidence / commits
+
+- Plan creation commit: `122d1f4068d8d97552ba10db6826c2370a35e5b2`.
+- Subsequent STATE, REGISTER and this log updates are committed separately on `docs/project-reference`; their resulting commit SHAs are recorded by GitHub after each update.
