@@ -1031,3 +1031,17 @@ Inspected `BackendApp` at exact HEAD `1d51a796445d3326be002ff16d65468cfe72ae83`:
 
 - Plan creation commit: `122d1f4068d8d97552ba10db6826c2370a35e5b2`.
 - Subsequent STATE, REGISTER and this log updates are committed separately on `docs/project-reference`; their resulting commit SHAs are recorded by GitHub after each update.
+
+
+## 2026-12-22 — ADM-2 plan refinement after PO review
+
+- Updated only `docs/project-reference/ADM-2-plan.md` to address the PO review.
+- Re-verified BackendApp source at `1d51a796445d3326be002ff16d65468cfe72ae83`.
+- Exact current auth routes are `/api/v1/auth/login`, `/api/v1/auth/refresh`, `/api/v1/auth/logout`; no servlet context path is configured. Planned Admin route namespace and explicit matcher are `/api/v1/admin/**`.
+- `IdentityController.refresh` calls `IdentityService.requireUser`, which reads the user and filters inactive accounts. Existing integration test `passwordChangeDoesNotInvalidateExistingRefreshToken` proves refresh token validity survives password change. Reset-token fingerprint uses the current password hash; password change/reset invalidates prior reset tokens, but does not invalidate access/refresh JWTs.
+- V10 pipeline paths were verified: immutable source under `backend/db/reference/`; generator `backend/scripts/generate-migrations.py`; lock `backend/db-source.lock`; generated Flyway migration under `backend/src/main/resources/db/migration/`; workflow `.github/workflows/backend-ci.yml`. Plan now requires clean V1–V10 and V9→V10 upgrade verification without changing V1–V9.
+- Test-only controller path proposed to exercise real security chain for 401/403 and active ADMIN/EDITOR before production Admin endpoints exist.
+- Backend refresh rotation/reuse detection/logout/password-change/reset revocation is explicitly proposed in ADM2-03 / proposed BE-018; BFF/cookie/CSRF remains BE-012 / ADM-3.
+- The user's decision table remains unapproved; the plan labels its entries as proposals and preserves them as PO decisions. No task status changed.
+- No implementation was authorized; no application code, migration, CI workflow, branch or PR was changed.
+- Plan refinement commit: `a38b63b091a5f1c353c4118bd2c827cce752106d`.
