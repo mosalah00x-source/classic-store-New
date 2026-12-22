@@ -51,13 +51,14 @@ class AdminSecurityIntegrationTest {
                                   long tokenVersion, String password) {
         UUID id = UUID.randomUUID();
         String email = "adm2-" + id + "@example.test";
+        String passwordHash = passwords.encode(password);
         jdbc.update("""
                 INSERT INTO store.users
                     (id, email, password_hash, first_name, last_name, role,
                      is_active, must_change_password, token_version)
                 VALUES (?, ?, ?, 'Admin', 'Test', ?::store.user_role, ?, ?, ?)
-                """, id, email, passwords.encode(password), role, active, mustChange, tokenVersion);
-        return new UserRecord(id, email, null, passwords.encode(password),
+                """, id, email, passwordHash, role, active, mustChange, tokenVersion);
+        return new UserRecord(id, email, null, passwordHash,
                 "Admin", "Test", role, active, mustChange, tokenVersion);
     }
 
