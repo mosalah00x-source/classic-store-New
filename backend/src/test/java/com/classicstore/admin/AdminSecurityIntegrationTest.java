@@ -121,6 +121,13 @@ class AdminSecurityIntegrationTest {
                 .compact();
         mvc.perform(get(PROBE).header("Authorization", "Bearer " + missingVersion))
                 .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/auth/password/change")
+                        .header("Authorization", "Bearer " + missingVersion)
+                        .contentType(APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
+                                "currentPassword", PASSWORD,
+                                "newPassword", "AnotherStrong#2026"))))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -187,6 +194,35 @@ class AdminSecurityIntegrationTest {
                 WHERE action='LOGIN_FAILURE' AND actor_user_id IS NULL
                   AND actor_ip IS NOT NULL AND metadata::text NOT LIKE ?
                 """, Integer.class, "%" + unknown + "%")).isGreaterThan(0);
+    }
+
+    @Test
+    void loginAndRejectedAccessRemainAvailableWhenAuditInsertFails() throws Exception {
+        UserRecord customer = createUser("CUSTOMER", true, false, 0, PASSWORD);
+        jdbc.execute("""
+                CREATE OR REPLACE FUNCTION store.reject_test_audit_insert()
+                RETURNS trigger LANGUAGE plpgsql AS $
+                BEGIN
+                    RAISE EXCEPTION 'test audit insert failure';
+                END;
+                $;
+                """);
+        jdbc.execute("""
+                CREATE TRIGGER trg_test_reject_audit_insert
+                BEFORE INSERT ON store.audit_events
+                FOR EACH ROW EXECUTE FUNCTION store.reject_test_audit_insert()
+                """);
+        try {
+            mvc.perform(post("/api/v1/auth/login").contentType(APPLICATION_JSON)
+                            .content(json.writeValueAsString(Map.of(
+                                    "identifier", customer.email(), "password", PASSWORD))))
+                    .andExpect(status().isOk());
+            mvc.perform(get(PROBE).header("Authorization", "Bearer " + token(customer, "access")))
+                    .andExpect(status().isForbidden());
+        } finally {
+            jdbc.execute("DROP TRIGGER trg_test_reject_audit_insert ON store.audit_events");
+            jdbc.execute("DROP FUNCTION store.reject_test_audit_insert()");
+        }
     }
 
     @Test
