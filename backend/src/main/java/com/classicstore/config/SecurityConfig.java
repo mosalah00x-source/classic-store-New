@@ -48,6 +48,7 @@ public class SecurityConfig {
   return http.cors(cors->cors.configurationSource(corsConfigurationSource)).csrf(AbstractHttpConfigurer::disable)
    .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
    .authorizeHttpRequests(a->a
+    .requestMatchers(request -> "MUST_CHANGE_PASSWORD".equals(request.getAttribute("identity.adminRejection"))).denyAll()
     .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN","EDITOR")
     .requestMatchers("/actuator/health").permitAll()
     .requestMatchers("/api/v1/auth/register","/api/v1/auth/login","/api/v1/auth/refresh",
