@@ -12,6 +12,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -30,17 +32,18 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 public class SecurityConfig {
+ private static final Logger log=LoggerFactory.getLogger(SecurityConfig.class);
  @Bean PasswordEncoder passwordEncoder(){ return new BCryptPasswordEncoder(12); }
  @Bean SecurityFilterChain securityFilterChain(HttpSecurity http,ObjectMapper mapper,
    CorrelationIdFilter correlationIdFilter,JwtAuthenticationFilter jwtFilter,CorsConfigurationSource corsConfigurationSource,AuditEventWriter audit)throws Exception {
   AuthenticationEntryPoint entry=(request,response,ex)->{
-   if((request.getRequestURI().equals("/api/v1/admin") || request.getRequestURI().startsWith("/api/v1/admin/")))try{audit.rejectedAdminAccess(request);}catch(Exception ignored){}
+   if(request.getAttribute("identity.adminRejection") != null)try{audit.rejectedAdminAccess(request);}catch(Exception ignored){log.warn("Audit write failed for rejected administrative access");}
    boolean invalid=Boolean.TRUE.equals(request.getAttribute("identity.invalidToken"));
    write(mapper,response,HttpStatus.UNAUTHORIZED,invalid
     ? new ApiError("INVALID_TOKEN","رمز الدخول غير صالح أو منتهٍ","Invalid or expired token",traceId(request),Map.of())
     : new ApiError("UNAUTHENTICATED","يجب تسجيل الدخول","Authentication required",traceId(request),Map.of()));
   };
-  AccessDeniedHandler denied=(request,response,ex)->{if(request.getRequestURI().startsWith("/api/v1/admin/"))try{audit.rejectedAdminAccess(request);}catch(Exception ignored){} write(mapper,response,HttpStatus.FORBIDDEN,
+  AccessDeniedHandler denied=(request,response,ex)->{try{audit.rejectedAdminAccess(request);}catch(Exception ignored){log.warn("Audit write failed for access-denied request");} write(mapper,response,HttpStatus.FORBIDDEN,
    new ApiError("FORBIDDEN","ليس لديك صلاحية لهذا الإجراء","You do not have permission",traceId(request),Map.of()));};
   return http.cors(cors->cors.configurationSource(corsConfigurationSource)).csrf(AbstractHttpConfigurer::disable)
    .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
