@@ -27,7 +27,7 @@ public class AdminBootstrapService {
         if (email == null || email.isBlank()) {
             throw new IllegalArgumentException("An ADMIN email address is required");
         }
-        if (initialPassword == null || initialPassword.length() < 10 || initialPassword.length() > 72) {
+        if (initialPassword == null || initialPassword.isBlank() || initialPassword.length() < 10 || initialPassword.length() > 72) {
             throw new IllegalArgumentException("The initial ADMIN password must be 10 to 72 characters long");
         }
 
