@@ -195,3 +195,14 @@
 - Exact-Head Run #51586860128 (Run #219) was observed in progress at documentation time. Its final result is not yet known. Do not claim ADM2-01 repair complete until this run finishes and all required tests pass.
 - `docs/project-reference/tasks/REGISTER.md` and `docs/project-reference/tasks/RECONCILIATION-LOG.md` are updated alongside this file. PR description remains unchanged until successful exact-Head CI.
 - No Ready transition, Merge, ADM2-02, ADM2-03 audit integration, or BE-018 work was performed.
+
+
+## ADM2-01 Run #219 failure diagnosis — 2026-12-24
+
+- Run #51586860128 (Run #219) failed on exact Head `49b121fc67457c5b592478ba078fcf0f39e971d9`: api-lint and verify migrations succeeded; backend Maven verify failed with 56 tests, 1 failure, 0 errors, 0 skipped.
+- Important correction: failure at `AdminSecurityIntegrationTest.loginAuditStoresNoUnknownIdentifier:226` is **not** the LOGIN_FAILURE query. Line 226 is the assertion for the successful-login row with `actor_ip::text='192.0.2.44'`. The LOGIN_FAILURE assertion is later in the method (line 235); execution stopped before it. Therefore Run #219 does not establish whether LOGIN_FAILURE was inserted or what IP it carries.
+- Compare `dd7e59398019e89950bdd8c7de7a23c828f998a7...49b121fc67457c5b592478ba078fcf0f39e971d9` identifies the stricter exact-IP assertion and `setRemoteAddr("192.0.2.44")` as introduced by commit `49b121fc67457c5b592478ba078fcf0f39e971d9`. The earlier passing test only required a non-null actor_ip; it did not assert the exact address. The controller's loginFailure flow and AuditEventWriter were not changed in that commit.
+- The failed workflow's PostgreSQL test container has been stopped; GitHub job logs contain the failed assertion but do not expose the audit_events rows. Actual actor_ip/action rows therefore remain unverified; do not claim the LOGIN_FAILURE row is absent.
+- The warning at 12:41:27 occurred during `IdentityIntegrationTest.nonCustomerRoleCannotAccessCustomerAccountEndpoints`: a WAREHOUSE token requests `GET /api/v1/me`, receives the expected 403, and the current AccessDeniedHandler attempts to write `ADMIN_ACCESS_REJECTED`. This is an unrelated non-admin denial being audited.
+- The over-broad AccessDeniedHandler behavior was introduced by commit `0dd793e95f09830ecee98864d574b4fc37b640d5`, which removed the admin-path condition and made every 403 call `rejectedAdminAccess`. The 12:41:45 warning is associated with the explicit test `loginAndRejectedAccessRemainAvailableWhenAuditInsertFails`, which deliberately installs an audit-insert rejection trigger and verifies best-effort behavior.
+- No code or test file was changed during this diagnosis. PR #40 remains Draft. Next step is a diagnostic run that exposes the actual audit rows for the successful and failed login requests without weakening assertions; then fix the observed issue and scope rejection auditing to administrative rejections only.
