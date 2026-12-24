@@ -2,7 +2,7 @@
 
 **Repository:** mosalah00x-source/classic-store-New
 **Branch:** docs/project-reference (canonical documentation branch; documentation-only updates are committed directly without a PR)
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-24
 **Task status snapshot:** DB-008 = `Merged` (not Done); DB-009 = `Merged` (not Done); BE-008 = `In progress`; BE-017 = `In progress`. `tasks/REGISTER.md` is the canonical task-status table.
 **Basis:** live GitHub review on 2026-12-01. PR #38 is merged to `BackendApp` at exact Merge SHA `e761928f34d3419b1b0ccf1dcc6267e00300dba8` (13:06:45 UTC); merge commit has two parents and pinned V8 source commit `ba3169f71dcf72924b3772221f2c4bcb18d1d76c` is an ancestor of the merge. Backend CI push Run #201 / [46652940802](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46652940802) completed `success` on that exact Merge SHA. All three jobs (`verify migrations`, `api-lint`, `backend`) succeeded. The `verify migrations` log confirms `generate-migrations.py --check`, pinned V1–V7/V8 sources and all eight migration hashes, hash-tamper self-tests, clean V1–V8 on PostgreSQL 16 / Flyway 10.20.1, Flyway idempotence, migration invariants, and V1–V7-to-V8 upgrade with EDITOR absent before V8 and present after, followed by an idempotent rerun. The branch-retention gates are satisfied; PO may now delete `backend/adm-1-v8-editor-role`.
 
@@ -181,3 +181,17 @@
 - **Remaining:** PO source review before any Ready decision. The exact-Head CI gates and tests are successful; do not change PR state without explicit PO instruction.
 - **Waiting:** PO review; no Ready or Merge authorization.
 - **Next:** PO reviews PR #40 and decides whether to authorize Ready. Keep PR #40 Draft.
+
+
+## ADM2-01 repair follow-up — 2026-12-24
+
+- PR #40 remains Open / Draft / not merged. Base remains `BackendApp` at `1d51a796445d3326be002ff16d65468cfe72ae83`. Before this follow-up, Head was `81103010992de954a30099c16be31bfd63be251a`.
+- Exact-Head Run #51583471571 ([Run #218](https://github.com/mosalah00x-source/classic-store-New/actions/runs/51583471571)) completed failure. `api-lint` and `verify migrations` succeeded; `backend` failed in Maven `verify`: 56 tests, 2 failures, 0 errors, 0 skipped; compilation and test compilation succeeded.
+- Failed tests:
+  - `AdminSecurityIntegrationTest.forcedPasswordChangeBlocksAdminOperationsAndRefresh`: expected 403 but got 200 on the `/actuator/health` request. Root cause: `permitAll` allowed that request despite the filter assigning `ADMIN_BLOCKED`; a first-priority authorization matcher now denies requests marked `MUST_CHANGE_PASSWORD`.
+  - `AdminSecurityIntegrationTest.loginAuditStoresNoUnknownIdentifier`: expected a LOGIN_FAILURE audit row with a non-null IP, but the MockMvc request did not set a remote address. The test now sets a deterministic direct remote address and asserts that exact address.
+- `encodedAdminPathCannotBypassForcedPasswordChange` was not in the failed-test list in Run #218; the encoded-path test itself was not edited in this follow-up.
+- Repairs were limited to two files already in the ADM2-01 allowlist: `SecurityConfig.java` and `AdminSecurityIntegrationTest.java`. Commits: `7eb0aaaa35a896b59ff97e8053c88582fc5856e6` and `49b121fc67457c5b592478ba078fcf0f39e971d9`. Latest PR Head at documentation time: `49b121fc67457c5b592478ba078fcf0f39e971d9`.
+- Exact-Head Run #51586860128 (Run #219) was observed in progress at documentation time. Its final result is not yet known. Do not claim ADM2-01 repair complete until this run finishes and all required tests pass.
+- `docs/project-reference/tasks/REGISTER.md` and `docs/project-reference/tasks/RECONCILIATION-LOG.md` are updated alongside this file. PR description remains unchanged until successful exact-Head CI.
+- No Ready transition, Merge, ADM2-02, ADM2-03 audit integration, or BE-018 work was performed.
