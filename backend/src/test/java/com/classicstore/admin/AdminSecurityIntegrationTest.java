@@ -18,6 +18,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import javax.crypto.SecretKey;
+import java.net.URI;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
@@ -116,7 +117,7 @@ class AdminSecurityIntegrationTest {
     @Test
     void encodedAdminPathCannotBypassForcedPasswordChange() throws Exception {
         UserRecord admin = createUser("ADMIN", true, true, 0, PASSWORD);
-        mvc.perform(get("/api/v1/%61dmin/__test/security-probe")
+        mvc.perform(get(URI.create("/api/v1/%61dmin/__test/security-probe"))
                         .header("Authorization", "Bearer " + token(admin, "access")))
                 .andExpect(status().isForbidden());
     }
