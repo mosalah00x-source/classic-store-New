@@ -1,5 +1,6 @@
 package com.classicstore.config;
 import com.classicstore.common.error.ApiError;
+import com.classicstore.audit.AuditEventWriter;
 import com.classicstore.common.tracing.CorrelationIdFilter;
 import com.classicstore.identity.security.JwtAuthenticationFilter;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -11,6 +12,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -29,26 +32,31 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 public class SecurityConfig {
+ private static final Logger log=LoggerFactory.getLogger(SecurityConfig.class);
  @Bean PasswordEncoder passwordEncoder(){ return new BCryptPasswordEncoder(12); }
  @Bean SecurityFilterChain securityFilterChain(HttpSecurity http,ObjectMapper mapper,
-   CorrelationIdFilter correlationIdFilter,JwtAuthenticationFilter jwtFilter,CorsConfigurationSource corsConfigurationSource)throws Exception {
+   CorrelationIdFilter correlationIdFilter,JwtAuthenticationFilter jwtFilter,CorsConfigurationSource corsConfigurationSource,AuditEventWriter audit)throws Exception {
   AuthenticationEntryPoint entry=(request,response,ex)->{
+   if(request.getAttribute("identity.adminRejection") != null)try{audit.rejectedAdminAccess(request);}catch(Exception ignored){log.warn("Audit write failed for rejected administrative access");}
    boolean invalid=Boolean.TRUE.equals(request.getAttribute("identity.invalidToken"));
    write(mapper,response,HttpStatus.UNAUTHORIZED,invalid
     ? new ApiError("INVALID_TOKEN","رمز الدخول غير صالح أو منتهٍ","Invalid or expired token",traceId(request),Map.of())
     : new ApiError("UNAUTHENTICATED","يجب تسجيل الدخول","Authentication required",traceId(request),Map.of()));
   };
-  AccessDeniedHandler denied=(request,response,ex)->write(mapper,response,HttpStatus.FORBIDDEN,
-   new ApiError("FORBIDDEN","ليس لديك صلاحية لهذا الإجراء","You do not have permission",traceId(request),Map.of()));
+  AccessDeniedHandler denied=(request,response,ex)->{try{audit.rejectedAdminAccess(request);}catch(Exception ignored){log.warn("Audit write failed for access-denied request");} write(mapper,response,HttpStatus.FORBIDDEN,
+   new ApiError("FORBIDDEN","ليس لديك صلاحية لهذا الإجراء","You do not have permission",traceId(request),Map.of()));};
   return http.cors(cors->cors.configurationSource(corsConfigurationSource)).csrf(AbstractHttpConfigurer::disable)
    .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
    .authorizeHttpRequests(a->a
+    .requestMatchers(request -> "MUST_CHANGE_PASSWORD".equals(request.getAttribute("identity.adminRejection"))).denyAll()
+    .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN","EDITOR")
     .requestMatchers("/actuator/health").permitAll()
     .requestMatchers("/api/v1/auth/register","/api/v1/auth/login","/api/v1/auth/refresh",
       "/api/v1/auth/password/forgot","/api/v1/auth/password/reset").permitAll()
     .requestMatchers("/api/v1/products", "/api/v1/products/**", "/api/v1/categories").permitAll()
     .requestMatchers(HttpMethod.GET, "/api/v1/brands").permitAll()
-    .requestMatchers("/api/v1/me","/api/v1/me/**","/api/v1/auth/password/change").hasRole("CUSTOMER")
+    .requestMatchers("/api/v1/me","/api/v1/me/**").hasRole("CUSTOMER")
+    .requestMatchers("/api/v1/auth/password/change").hasAnyRole("CUSTOMER","ADMIN","EDITOR")
     .requestMatchers("/api/v1/auth/logout").authenticated()
     .anyRequest().authenticated())
    .exceptionHandling(e->e.authenticationEntryPoint(entry).accessDeniedHandler(denied))

@@ -19,7 +19,11 @@ public class TokenService {
  }
  public String issue(UserRecord u,String type){
   Instant now=Instant.now();var ttl=type.equals("access")?cfg.accessTtl():cfg.refreshTtl();
-  return Jwts.builder().claims(Map.of("role",u.role(),"typ",type)).subject(u.id().toString())
+  Map<String,Object> claims=new java.util.HashMap<>();
+  claims.put("role",u.role());
+  claims.put("typ",type);
+  if("ADMIN".equals(u.role())||"EDITOR".equals(u.role()))claims.put("token_version",u.tokenVersion());
+  return Jwts.builder().claims(claims).subject(u.id().toString())
    .issuedAt(Date.from(now)).expiration(Date.from(now.plus(ttl))).signWith(key).compact();
  }
  public Claims parse(String token){return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();}

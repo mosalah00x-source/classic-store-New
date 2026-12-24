@@ -38,10 +38,12 @@ jobs:
           SOURCE_COMMIT: 0c6e9f1ad9614aba87e2a91b5e7f5f3c72b4ee85
           V8_SOURCE_COMMIT: ba3169f71dcf72924b3772221f2c4bcb18d1d76c
           V9_SOURCE_COMMIT: 24be4b52bb5888e705f39e45d271c2377890a39f
+          V10_SOURCE_COMMIT: 02813dae9dd068447c8e397e1b1ddd172ae570a1
         run: |
           git fetch --no-tags --depth=1 origin "$SOURCE_COMMIT"
           git fetch --no-tags --depth=1 origin "$V8_SOURCE_COMMIT"
           git fetch --no-tags --depth=1 origin "$V9_SOURCE_COMMIT"
+          git fetch --no-tags --depth=1 origin "$V10_SOURCE_COMMIT"
       - name: Verify generated migrations and lock
         run: python backend/scripts/generate-migrations.py --check
       - name: Verify hash tamper detection
@@ -73,6 +75,7 @@ jobs:
           applied="$(psql_docker "SELECT count(*) FROM public.flyway_schema_history WHERE success")"
           tables="$(psql_docker "SELECT count(*) FROM information_schema.tables WHERE table_schema='store' AND table_type='BASE TABLE'")"
           columns="$(psql_docker "SELECT count(*) FROM information_schema.columns WHERE table_schema='store'")"
+          admin_state_columns="$(psql_docker "SELECT count(*) FROM information_schema.columns WHERE table_schema='store' AND table_name='users' AND column_name IN ('must_change_password','token_version') AND is_nullable='NO'")"
           citext_schema="$(psql_docker "SELECT n.nspname FROM pg_extension e JOIN pg_namespace n ON n.oid=e.extnamespace WHERE e.extname='citext'")"
           citext_equal="$(psql_docker "SELECT ('Mixed@Example.com'::store.citext OPERATOR(store.=) 'mixed@example.com'::store.citext)")"
           editor_role="$(psql_docker "SELECT count(*) FROM pg_enum e JOIN pg_type t ON t.oid=e.enumtypid JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='store' AND t.typname='user_role' AND e.enumlabel='EDITOR'")"
@@ -87,9 +90,10 @@ jobs:
           actor_fk_rule="$(psql_docker "SELECT c.confdeltype FROM pg_constraint c WHERE c.conrelid='store.audit_events'::regclass AND c.contype='f' AND c.conname='audit_events_actor_user_id_fkey'")"
           audit_guard_triggers="$(psql_docker "SELECT count(*) FROM pg_trigger WHERE tgrelid='store.audit_events'::regclass AND NOT tgisinternal AND tgname IN ('trg_audit_events_no_update','trg_audit_events_no_delete','trg_audit_events_no_truncate')")"
           secret_columns="$(psql_docker "SELECT count(*) FROM information_schema.columns WHERE table_schema='store' AND table_name='audit_events' AND column_name ~* '(password|token|secret)'")"
-          test "$applied" = "9"
+          test "$applied" = "10"
           test "$tables" = "35"
-          test "$columns" = "268"
+          test "$columns" = "270"
+          test "$admin_state_columns" = "2"
           test "$permissions" = "10"
           test "$admin_permissions" = "10"
           test "$editor_permissions" = "6"
@@ -104,7 +108,7 @@ jobs:
           test "$citext_schema" = "store"
           test "$citext_equal" = "t"
           test "$editor_role" = "1"
-      - name: Verify V1-V8 to V9 upgrade on PostgreSQL 16
+      - name: Verify V1-V9 to V10 upgrade on PostgreSQL 16
         shell: bash
         run: |
           psql_upgrade() {
@@ -117,11 +121,12 @@ jobs:
             -v "$PWD/backend/src/main/resources/db/migration:/flyway/sql:ro" \
             redgate/flyway:10.20.1 \
             -url=jdbc:postgresql://127.0.0.1:5432/classic_store_upgrade \
-            -user=postgres -password=postgres -group=false -connectRetries=30 -target=8 migrate
+            -user=postgres -password=postgres -group=false -connectRetries=30 -target=9 migrate
           before="$(psql_upgrade "SELECT count(*) FROM public.flyway_schema_history WHERE success")"
           editor_before="$(psql_upgrade "SELECT count(*) FROM pg_enum e JOIN pg_type t ON t.oid=e.enumtypid JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='store' AND t.typname='user_role' AND e.enumlabel='EDITOR'")"
-          test "$before" = "8"
+          test "$before" = "9"
           test "$editor_before" = "1"
+          psql_upgrade "INSERT INTO store.users(email,password_hash,first_name,last_name,role) VALUES ('v10-upgrade@example.test','hash','V10','Upgrade','CUSTOMER')"
           docker run --rm --network host \
             -v "$PWD/backend/src/main/resources/db/migration:/flyway/sql:ro" \
             redgate/flyway:10.20.1 \
@@ -129,8 +134,10 @@ jobs:
             -user=postgres -password=postgres -group=false -connectRetries=30 migrate
           after="$(psql_upgrade "SELECT count(*) FROM public.flyway_schema_history WHERE success")"
           editor_after="$(psql_upgrade "SELECT count(*) FROM pg_enum e JOIN pg_type t ON t.oid=e.enumtypid JOIN pg_namespace n ON n.oid=t.typnamespace WHERE n.nspname='store' AND t.typname='user_role' AND e.enumlabel='EDITOR'")"
-          test "$after" = "9"
+          test "$after" = "10"
           test "$editor_after" = "1"
+          defaults="$(psql_upgrade "SELECT must_change_password::text || ':' || token_version::text FROM store.users WHERE email='v10-upgrade@example.test'")"
+          test "$defaults" = "false:0"
           output="$(docker run --rm --network host \
             -v "$PWD/backend/src/main/resources/db/migration:/flyway/sql:ro" \
             redgate/flyway:10.20.1 \
