@@ -1163,3 +1163,31 @@ Inspected `BackendApp` at exact HEAD `1d51a796445d3326be002ff16d65468cfe72ae83`:
 - **Remaining:** PO source review and explicit decision whether to authorize Ready. No merge authorization is given.
 - **Waiting:** PO review. PR #40 remains Draft.
 - **Next:** PO reviews PR #40; keep it Draft unless PO explicitly authorizes Ready. Merge requires a separate PO action using Create a merge commit only.
+
+
+## 2026-12-24 — ADM2-01 Run #218 failure and scoped repair [GH]
+
+### Exact-Head failure evidence
+
+- PR #40 was Open / Draft / not merged. Base `BackendApp` SHA remained `1d51a796445d3326be002ff16d65468cfe72ae83`; failed Head SHA: `81103010992de954a30099c16be31bfd63be251a`.
+- Run #51583471571 (Run #218): https://github.com/mosalah00x-source/classic-store-New/actions/runs/51583471571 — conclusion `failure`.
+- `api-lint`: success. `verify migrations`: success. `backend`: failure in Maven `verify`. Compile and testCompile succeeded; Maven reported 56 tests, 2 failures, 0 errors, 0 skipped.
+- `AdminSecurityIntegrationTest.forcedPasswordChangeBlocksAdminOperationsAndRefresh` failed at line 117: expected 403, received 200. The failing request was `GET /actuator/health`; its `permitAll` matcher bypassed authorization despite the filter assigning `ADMIN_BLOCKED`.
+- `AdminSecurityIntegrationTest.loginAuditStoresNoUnknownIdentifier` failed at line 225: expected at least one LOGIN_FAILURE audit row with non-null actor_ip, but the test request had no explicit MockMvc remote address.
+- `encodedAdminPathCannotBypassForcedPasswordChange` did not appear in the failed-test list for Run #218. Its test source was not changed in the repair commits.
+
+### Scoped repair and rerun
+
+- Added a first-priority Spring Security request matcher denying requests marked `MUST_CHANGE_PASSWORD`, before public/permitAll matchers. This makes the exact password-change endpoint the only request excluded by the filter's existing exact method/path condition.
+- Updated only the unknown-login test request to set direct remote address `192.0.2.45` and assert that exact address in the LOGIN_FAILURE audit row. No assertion was removed or weakened.
+- Changed paths in this repair: `backend/src/main/java/com/classicstore/config/SecurityConfig.java` and `backend/src/test/java/com/classicstore/admin/AdminSecurityIntegrationTest.java`; both are in the original ADM2-01 allowlist.
+- Repair commits: `7eb0aaaa35a896b59ff97e8053c88582fc5856e6`, then `49b121fc67457c5b592478ba078fcf0f39e971d9`. Latest Head at update time: `49b121fc67457c5b592478ba078fcf0f39e971d9`.
+- Run #51586860128 (Run #219) was in progress on that Head when this entry was written. No success is claimed until its backend job and the complete workflow finish.
+- PR #40 remains Draft. PR description has not yet been updated; update it only after successful exact-Head CI. No Ready, Merge, ADM2-02, ADM2-03 audit integration, or BE-018 work.
+
+### R-01 handoff
+
+- **Done:** inspected Run #218 logs before editing; identified both failing tests and root causes; applied two allowlisted repairs; recorded the failed run and pending rerun.
+- **Remaining:** verify Run #219 exact-Head outcome and encoded-path test result; review full final diff and allowlist; update PR description after successful CI; present diff for PO review.
+- **Waiting:** Run #219 completion.
+- **Next:** inspect the exact-Head Run #219 jobs/logs. Keep PR #40 Draft and stop before Ready or Merge.
