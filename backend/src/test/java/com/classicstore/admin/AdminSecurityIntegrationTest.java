@@ -237,6 +237,19 @@ class AdminSecurityIntegrationTest {
     }
 
     @Test
+    void customerPasswordChangeReuseBehaviorRemainsUnchanged() throws Exception {
+        UserRecord customer = createUser("CUSTOMER", true, false, 0, PASSWORD);
+        mvc.perform(post("/api/v1/auth/password/change")
+                        .header("Authorization", "Bearer " + token(customer, "access"))
+                        .contentType(APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
+                                "currentPassword", PASSWORD, "newPassword", PASSWORD))))
+                .andExpect(status().isOk());
+        assertThat(jdbc.queryForObject("SELECT token_version FROM store.users WHERE id=?",
+                Long.class, customer.id())).isZero();
+    }
+
+    @Test
     void adminPasswordChangeRejectsReusingCurrentPassword() throws Exception {
         UserRecord admin = createUser("ADMIN", true, false, 0, PASSWORD);
         mvc.perform(post("/api/v1/auth/password/change")
