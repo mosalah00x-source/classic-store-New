@@ -15,9 +15,12 @@ import java.util.UUID;
 import java.util.Locale;
 import java.time.Duration;
 import jakarta.servlet.http.HttpServletRequest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 @RestController
 @RequestMapping("/api/v1")
 public class IdentityController {
+ private static final Logger log=LoggerFactory.getLogger(IdentityController.class);
  private final IdentityService service;private final TokenService tokens;private final IdentityRepository users;private final AddressRepository addresses;private final AuthRateLimiter rateLimiter;private final AuditEventWriter audit;
  public IdentityController(IdentityService s,TokenService t,IdentityRepository u,AddressRepository a,AuthRateLimiter limiter,AuditEventWriter audit){service=s;tokens=t;users=u;addresses=a;rateLimiter=limiter;this.audit=audit;}
  @PostMapping("/auth/register") ResponseEntity<IdentityDtos.UserResponse> register(@Valid @RequestBody IdentityDtos.RegisterRequest r){return ResponseEntity.status(201).body(view(service.register(r)));}
@@ -26,10 +29,10 @@ public class IdentityController {
   if(!rateLimiter.allow("login:"+key,10,Duration.ofMinutes(15)))throw rateLimited();
   try{
    UserRecord user=service.login(r);
-   try{audit.loginSuccess(user,request.getRemoteAddr(),(String) request.getAttribute("traceId"));}catch(Exception ignored){}
+   try{audit.loginSuccess(user,request.getRemoteAddr(),(String) request.getAttribute("traceId"));}catch(Exception ignored){log.warn("Audit write failed for successful login");}
    return service.issue(user);
   }catch(BusinessException ex){
-   if("INVALID_CREDENTIALS".equals(ex.getCode()))try{audit.loginFailure(request.getRemoteAddr(),String.valueOf(request.getAttribute("traceId")));}catch(Exception ignored){}
+   if("INVALID_CREDENTIALS".equals(ex.getCode()))try{audit.loginFailure(request.getRemoteAddr(),String.valueOf(request.getAttribute("traceId")));}catch(Exception ignored){log.warn("Audit write failed for failed login");}
    throw ex;
   }
  }
