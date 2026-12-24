@@ -114,6 +114,14 @@ class AdminSecurityIntegrationTest {
     }
 
     @Test
+    void encodedAdminPathCannotBypassForcedPasswordChange() throws Exception {
+        UserRecord admin = createUser("ADMIN", true, true, 0, PASSWORD);
+        mvc.perform(get("/api/v1/%61dmin/__test/security-probe")
+                        .header("Authorization", "Bearer " + token(admin, "access")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void adminTokenWithoutTokenVersionIsRejected() throws Exception {
         UserRecord admin = createUser("ADMIN", true, false, 0, PASSWORD);
         SecretKey key = Keys.hmacShaKeyFor(Base64.getDecoder().decode(JWT_SECRET));
