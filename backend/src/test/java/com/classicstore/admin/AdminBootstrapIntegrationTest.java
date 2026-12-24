@@ -40,6 +40,16 @@ class AdminBootstrapIntegrationTest {
     @Autowired JdbcTemplate jdbc;
 
     @Test
+    void bootstrapRejectsPasswordsOutsideExistingLengthPolicy() {
+        assertThatThrownBy(() -> bootstrap.bootstrap("short-admin@example.test", "Short#123"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("10 to 72");
+        assertThatThrownBy(() -> bootstrap.bootstrap("long-admin@example.test", "x".repeat(73)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("10 to 72");
+    }
+
+    @Test
     void concurrentBootstrapCreatesExactlyOneAdminAndOneAuditEvent() throws Exception {
         jdbc.execute("""
                 CREATE OR REPLACE FUNCTION store.reject_test_bootstrap_audit()
