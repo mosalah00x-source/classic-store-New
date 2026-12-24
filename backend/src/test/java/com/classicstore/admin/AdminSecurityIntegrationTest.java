@@ -211,6 +211,7 @@ class AdminSecurityIntegrationTest {
 
         String unknown = "not-present-" + UUID.randomUUID() + "@example.test";
         mvc.perform(post("/api/v1/auth/login").contentType(APPLICATION_JSON)
+                        .with(request -> { request.setRemoteAddr("192.0.2.45"); return request; })
                         .content(json.writeValueAsString(Map.of("identifier", unknown, "password", PASSWORD))))
                 .andExpect(status().isUnauthorized());
 
@@ -232,7 +233,7 @@ class AdminSecurityIntegrationTest {
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM store.audit_events
                 WHERE action='LOGIN_FAILURE' AND actor_user_id IS NULL
-                  AND actor_ip IS NOT NULL AND metadata::text NOT LIKE ?
+                  AND actor_ip::text='192.0.2.45' AND metadata::text NOT LIKE ?
                 """, Integer.class, "%" + unknown + "%")).isGreaterThan(0);
     }
 
