@@ -112,6 +112,9 @@ class AdminSecurityIntegrationTest {
         mvc.perform(post("/api/v1/auth/refresh")
                         .header("Authorization", "Bearer " + token(admin, "refresh")))
                 .andExpect(status().isForbidden());
+        mvc.perform(get("/actuator/health")
+                        .header("Authorization", "Bearer " + token(admin, "access")))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -201,6 +204,8 @@ class AdminSecurityIntegrationTest {
                                 "firstName", "Audit", "lastName", "Test"))))
                 .andExpect(status().isCreated());
         mvc.perform(post("/api/v1/auth/login").contentType(APPLICATION_JSON)
+                        .header("X-Forwarded-For", "203.0.113.77")
+                        .with(request -> { request.setRemoteAddr("192.0.2.44"); return request; })
                         .content(json.writeValueAsString(Map.of("identifier", email, "password", PASSWORD))))
                 .andExpect(status().isOk());
 
@@ -215,9 +220,50 @@ class AdminSecurityIntegrationTest {
                 """, Integer.class)).isGreaterThan(0);
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM store.audit_events
+                WHERE action='LOGIN_SUCCESS' AND actor_user_id IS NOT NULL
+                  AND actor_ip::text='192.0.2.44'
+                """, Integer.class)).isGreaterThan(0);
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM store.audit_events
+                WHERE metadata::text LIKE '%StrongPassword#2026%'
+                   OR metadata::text LIKE '%accessToken%'
+                   OR metadata::text LIKE '%refreshToken%'
+                """, Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM store.audit_events
                 WHERE action='LOGIN_FAILURE' AND actor_user_id IS NULL
                   AND actor_ip IS NOT NULL AND metadata::text NOT LIKE ?
                 """, Integer.class, "%" + unknown + "%")).isGreaterThan(0);
+    }
+
+    @Test
+    void adminPasswordChangeRejectsReusingCurrentPassword() throws Exception {
+        UserRecord admin = createUser("ADMIN", true, false, 0, PASSWORD);
+        mvc.perform(post("/api/v1/auth/password/change")
+                        .header("Authorization", "Bearer " + token(admin, "access"))
+                        .contentType(APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
+                                "currentPassword", PASSWORD, "newPassword", PASSWORD))))
+                .andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject("SELECT token_version FROM store.users WHERE id=?",
+                Long.class, admin.id())).isZero();
+        assertThat(passwords.matches(PASSWORD, jdbc.queryForObject(
+                "SELECT password_hash FROM store.users WHERE id=?", String.class, admin.id()))).isTrue();
+    }
+
+    @Test
+    void adminPasswordResetRejectsReusingCurrentPassword() throws Exception {
+        UserRecord admin = createUser("ADMIN", true, false, 0, PASSWORD);
+        String resetToken = resetTokens.issue(admin);
+        mvc.perform(post("/api/v1/auth/password/reset")
+                        .header("Authorization", "Bearer " + resetToken)
+                        .contentType(APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("newPassword", PASSWORD))))
+                .andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject("SELECT token_version FROM store.users WHERE id=?",
+                Long.class, admin.id())).isZero();
+        assertThat(passwords.matches(PASSWORD, jdbc.queryForObject(
+                "SELECT password_hash FROM store.users WHERE id=?", String.class, admin.id()))).isTrue();
     }
 
     @Test
