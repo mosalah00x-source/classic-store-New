@@ -1191,3 +1191,22 @@ Inspected `BackendApp` at exact HEAD `1d51a796445d3326be002ff16d65468cfe72ae83`:
 - **Remaining:** verify Run #219 exact-Head outcome and encoded-path test result; review full final diff and allowlist; update PR description after successful CI; present diff for PO review.
 - **Waiting:** Run #219 completion.
 - **Next:** inspect the exact-Head Run #219 jobs/logs. Keep PR #40 Draft and stop before Ready or Merge.
+
+
+## 2026-12-24 — Run #219 audit assertion diagnosis [GH]
+
+- Run #51586860128 on Head `49b121fc67457c5b592478ba078fcf0f39e971d9` failed backend Maven verify: 56 tests, 1 failure, 0 errors, 0 skipped. api-lint and verify migrations succeeded.
+- Failed test: `AdminSecurityIntegrationTest.loginAuditStoresNoUnknownIdentifier:226`.
+- Line 226 is the second LOGIN_SUCCESS assertion, checking that the successful-login audit row has `actor_ip::text='192.0.2.44'`. It is not the LOGIN_FAILURE assertion. The LOGIN_FAILURE query occurs later (line 235) and was not reached after the prior assertion failed. No conclusion about the existence or IP of the LOGIN_FAILURE row can be drawn from this run.
+- Compare from original Head `dd7e59398019e89950bdd8c7de7a23c828f998a7` to failed Head `49b121fc67457c5b592478ba078fcf0f39e971d9` shows commit `49b121fc67457c5b592478ba078fcf0f39e971d9` introduced the exact-IP requirement and the `setRemoteAddr("192.0.2.44")` test postprocessor. The original passing assertion only required `actor_ip IS NOT NULL`. The audit writer and controller's loginFailure behavior were not changed by this commit.
+- The workflow's PostgreSQL test container is no longer available after the job ended, and the logs do not include queried audit rows. Actual action/actor_user_id/actor_ip values cannot be recovered from this run. A diagnostic rerun must expose these rows before any production/test assertion change.
+- The 12:41:27 `Audit write failed for access-denied request` warning occurs during `IdentityIntegrationTest.nonCustomerRoleCannotAccessCustomerAccountEndpoints`: a WAREHOUSE user gets the expected 403 on `GET /api/v1/me`. Current `AccessDeniedHandler` calls `rejectedAdminAccess` unconditionally, so it attempts to write an admin-rejection event for a non-admin/customer-scope denial.
+- Commit `0dd793e95f09830ecee98864d574b4fc37b640d5` introduced that over-broad behavior by removing the prior admin-path condition from AccessDeniedHandler. The 12:41:45 warning is from `AdminSecurityIntegrationTest.loginAndRejectedAccessRemainAvailableWhenAuditInsertFails`, which intentionally installs a trigger that rejects audit inserts to test best-effort behavior.
+- No code/test edits were made during this diagnosis. PR #40 remains Open / Draft / not merged.
+
+### R-01 handoff
+
+- **Done:** exact Run #219 failure and failing source line verified; corrected the interpretation (LOGIN_SUCCESS IP assertion, not LOGIN_FAILURE); traced non-admin 403 audit warning to `0dd793e`; recorded commit introducing the stricter IP assertion.
+- **Remaining:** diagnostic query of actual audit rows for both login attempts; determine why successful login actor_ip does not match the explicit test address; fix AccessDeniedHandler so only administrative rejections are audited; rerun exact-Head CI.
+- **Waiting:** PO/diagnostic evidence; no code change made while audit row values remain unknown.
+- **Next:** run a diagnostic test that emits the relevant audit_events rows without relaxing assertions, then repair only after the observed values establish the cause. Keep PR #40 Draft.
