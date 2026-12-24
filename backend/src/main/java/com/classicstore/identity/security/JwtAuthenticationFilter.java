@@ -58,7 +58,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         } else if (!user.role().equals(tokenRole)) {
                             req.setAttribute("identity.adminRejection", "ROLE_CHANGED");
                             setAuthentication(claims.getSubject(), "ADMIN_BLOCKED");
-                        } else if (adminPath && user.mustChangePassword()) {
+                        } else if (user.mustChangePassword()
+                                && !("POST".equals(req.getMethod())
+                                && "/api/v1/auth/password/change".equals(req.getRequestURI()))) {
                             req.setAttribute("identity.adminRejection", "MUST_CHANGE_PASSWORD");
                             setAuthentication(claims.getSubject(), "ADMIN_BLOCKED");
                         } else {
