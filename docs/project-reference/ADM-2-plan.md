@@ -433,3 +433,20 @@ No other file changed. In particular: no `SecurityConfig.java` change was needed
 - BE-013 is In progress and tracked by Draft PR #41; it is not Merged or Done.
 - BE-014 products remain outside this PR. BE-009 remains the broader Admin API umbrella pending the PO's parent/child hierarchy decision.
 - Review the PR diff and CI evidence. Do not mark Ready, merge, implement products, or start BE-018 without separate PO direction.
+
+
+## 8.10 PO review follow-up — required category test coverage [USER]
+
+The PO reviewed PR #41's diff and found no production-code defect in the five reviewed areas, but identified missing §8.7 acceptance tests. The PO explicitly authorized **test-only additions** to the two existing category test files, with a production fix permitted only if a new test exposes a real defect and only within the already approved file allowlist.
+
+Required additions:
+- 404 for get, patch, archive and restore when the category is absent, and 404 for a missing parent.
+- 400 for malformed category IDs and malformed JSON.
+- 409 when a category is assigned itself as parent.
+- 409 when a root category that has children is moved under another root.
+- Deterministic PostgreSQL lock proof: hold the category advisory-lock key from an independent connection and prove create, patch, archive and restore wait until it is released.
+- Assert that both `before_data` and `after_data` contain exactly the seven allowlisted snapshot keys: `id`, `parentId`, `nameAr`, `nameEn`, `slug`, `sortOrder`, `isActive`.
+
+The original simultaneous-operation tests remain; no assertion may be weakened. PR #41 must remain Open / Draft. No Ready or Merge action is authorized.
+
+**Separate non-blocking follow-up:** the current slug validation accepts any non-empty string, including whitespace and `/`. If category slugs are used as storefront URL segments, define a URL-safe slug contract and validation/normalization in a separate task. This is not part of PR #41 and no slug behavior is changed here.
