@@ -453,15 +453,15 @@ class AdminCategoryIntegrationTest {
         mvc.perform(get("/api/v1/admin/categories/" + missing).header("Authorization", authorization))
                 .andExpect(status().isNotFound());
         mvc.perform(patch("/api/v1/admin/categories/" + missing).header("Authorization", authorization)
-                        .contentType(APPLICATION_JSON).content("{\\"nameAr\\":\\"غير موجود\\\"}"))
+                        .contentType(APPLICATION_JSON).content("{\"nameAr\":\"غير موجود\"}"))
                 .andExpect(status().isNotFound());
         mvc.perform(post("/api/v1/admin/categories/" + missing + "/archive")
                         .header("Authorization", authorization)).andExpect(status().isNotFound());
         mvc.perform(post("/api/v1/admin/categories/" + missing + "/restore")
                         .header("Authorization", authorization)).andExpect(status().isNotFound());
 
-        String body = "{\\"nameAr\\":\\"ابن بأب مفقود\\",\\"slug\\":\\"missing-parent-"
-                + UUID.randomUUID() + "\\",\\"parentId\\":\\"" + missing + "\\"}";
+        String body = "{\"nameAr\":\"ابن بأب مفقود\",\"slug\":\"missing-parent-"
+                + UUID.randomUUID() + "\",\"parentId\":\"" + missing + "\"}";
         mvc.perform(post("/api/v1/admin/categories").header("Authorization", authorization)
                         .contentType(APPLICATION_JSON).content(body))
                 .andExpect(status().isNotFound());
@@ -475,7 +475,7 @@ class AdminCategoryIntegrationTest {
         mvc.perform(get("/api/v1/admin/categories/not-a-uuid").header("Authorization", authorization))
                 .andExpect(status().isBadRequest());
         mvc.perform(patch("/api/v1/admin/categories/not-a-uuid").header("Authorization", authorization)
-                        .contentType(APPLICATION_JSON).content("{\\"nameAr\\":\\"x\\"}"))
+                        .contentType(APPLICATION_JSON).content("{\"nameAr\":\"x\"}"))
                 .andExpect(status().isBadRequest());
 
         mvc.perform(post("/api/v1/admin/categories").header("Authorization", authorization)
@@ -493,7 +493,7 @@ class AdminCategoryIntegrationTest {
         UUID category = createId(admin, "جذر ذاتي", "self-parent-" + UUID.randomUUID());
 
         mvc.perform(patch("/api/v1/admin/categories/" + category).header("Authorization", bearer(admin))
-                        .contentType(APPLICATION_JSON).content("{\\"parentId\\":\\"" + category + "\\"}"))
+                        .contentType(APPLICATION_JSON).content("{\"parentId\":\"" + category + "\"}"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CONFLICT"));
         assertThat(jdbc.queryForObject("SELECT parent_id FROM store.categories WHERE id=?",
                 UUID.class, category)).isNull();
@@ -508,7 +508,7 @@ class AdminCategoryIntegrationTest {
 
         mvc.perform(patch("/api/v1/admin/categories/" + sourceRoot).header("Authorization", bearer(admin))
                         .contentType(APPLICATION_JSON)
-                        .content("{\\"parentId\\":\\"" + destinationRoot + "\\"}"))
+                        .content("{\"parentId\":\"" + destinationRoot + "\"}"))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CONFLICT"));
 
         assertThat(jdbc.queryForObject("SELECT parent_id FROM store.categories WHERE id=?",
@@ -530,7 +530,7 @@ class AdminCategoryIntegrationTest {
         UserRecord admin = user("ADMIN");
         UUID id = createId(admin, "قبل", "audit-fields-" + UUID.randomUUID());
         mvc.perform(patch("/api/v1/admin/categories/" + id).header("Authorization", bearer(admin))
-                        .contentType(APPLICATION_JSON).content("{\\"nameAr\\":\\"بعد\\"}"))
+                        .contentType(APPLICATION_JSON).content("{\"nameAr\":\"بعد\"}"))
                 .andExpect(status().isOk());
 
         List<String> expected = List.of("id", "isActive", "nameAr", "nameEn",
