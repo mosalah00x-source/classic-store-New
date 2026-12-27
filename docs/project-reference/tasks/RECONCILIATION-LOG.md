@@ -1370,3 +1370,24 @@ The PO explicitly authorized Phase 2 from plan commit 73b7a2129bcdef63f6fa1db574
 - Done: PO authorization recorded; only the two approved test files changed so far; CI and final Head evidence pending.
 - Remaining: verify all new tests on the exact final Head, inspect any failures without weakening assertions, record final CI evidence, and reconcile documentation.
 - Waiting: exact-Head CI completion. Keep PR #41 Draft; do not merge or touch products/BE-018.
+
+
+### Final test-follow-up execution and verification [GH]
+
+- Added the PO-requested missing-resource/parent 404, invalid-ID/malformed-JSON 400, self-parent 409, root-with-children reparent 409, and exact seven-key audit snapshot tests in `AdminCategoryIntegrationTest.java`.
+- Added a deterministic PostgreSQL lock test in `AdminCategoryConcurrencyIntegrationTest.java`: a separate DataSource connection holds session-level advisory lock key `7104202613`; the test observes a backend waiting on `pg_advisory_xact_lock` before releasing it, for each of create, patch, archive and restore. The production service continues to use the transaction-scoped lock.
+- No production defect was exposed. No production file was changed; only the two PO-authorized test files changed in this follow-up.
+- Intermediate CI diagnoses:
+  - Runs #52125220361 and #52125384169 failed because the pre-existing child-create/parent-archive concurrency assertion allowed only `[201, 409]`. The valid reverse order `[409, 200]` was observed. The assertion now checks both valid serial orders and verifies final parent/child state; no invariant was weakened.
+  - Run #52125615206 failed compilation because test status variables were declared inside a `try` block but read after it. Declarations were moved to the enclosing method scope.
+- Final exact Head: `788e732cc0c3a9e48e357fe1f741b41eaf6e306c`.
+- Final exact-Head CI: [Run #52125884483](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52125884483), conclusion `success`; `api-lint`, `verify migrations`, and `backend` all passed.
+- Backend Maven verify: 81 tests, 0 failures, 0 errors, 0 skipped. Category integration: 20 tests; PostgreSQL concurrency: 3 tests.
+- PR #41 remains Open / Draft / not merged. BackendApp remains at base SHA `ea458eee46d27a721d2866a501e0d5a934363e5f`.
+
+### R-01 handoff
+
+- **Done:** all PO-requested test cases added; deterministic advisory-lock proof passed for all four mutation operations; audit snapshots verified to contain exactly seven keys; exact-Head CI passed; docs reconciled; BE-019 recorded separately.
+- **Remaining:** PO review of the updated PR diff. The PR is not Ready and no merge is authorized.
+- **Waiting:** PO review and any separate Ready/merge decision.
+- **Next:** provide final Head, CI and diff to the PO; stop. No production changes, products, BE-018, Ready or Merge.
