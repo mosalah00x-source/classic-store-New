@@ -140,10 +140,10 @@ class AdminCategoryIntegrationTest {
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM store.audit_events
                  WHERE action='ADMIN_ACCESS_REJECTED' AND actor_user_id=?
-                   AND entity_type='HTTP_REQUEST'
-                   AND entity_id IN ('/api/v1/admin/categories/""" + id + """/archive',
-                                     '/api/v1/admin/categories/""" + id + """/restore')
-                """, Integer.class, editor.id())).isEqualTo(2);
+                   AND entity_type='HTTP_REQUEST' AND entity_id IN (?, ?)
+                """, Integer.class, editor.id(),
+                "/api/v1/admin/categories/" + id + "/archive",
+                "/api/v1/admin/categories/" + id + "/restore")).isEqualTo(2);
         assertThat(jdbc.queryForObject("SELECT is_active FROM store.categories WHERE id=?",
                 Boolean.class, id)).isTrue();
     }
