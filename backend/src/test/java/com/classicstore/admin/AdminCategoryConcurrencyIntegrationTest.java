@@ -84,6 +84,8 @@ class AdminCategoryConcurrencyIntegrationTest {
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
+        int createStatus;
+        int archiveStatus;
         try {
             Future<Integer> create = pool.submit(() -> simultaneous(pool, ready, start, () ->
                     mvc.perform(post("/api/v1/admin/categories").header("Authorization", authorization)
@@ -95,8 +97,8 @@ class AdminCategoryConcurrencyIntegrationTest {
                             .andReturn().getResponse().getStatus()));
             assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
             start.countDown();
-            int createStatus = create.get(30, TimeUnit.SECONDS);
-            int archiveStatus = archive.get(30, TimeUnit.SECONDS);
+            createStatus = create.get(30, TimeUnit.SECONDS);
+            archiveStatus = archive.get(30, TimeUnit.SECONDS);
             assertThat((createStatus == 201 && archiveStatus == 409)
                     || (createStatus == 409 && archiveStatus == 200))
                     .as("either child creation wins and blocks archive, or archive wins and blocks child creation")
