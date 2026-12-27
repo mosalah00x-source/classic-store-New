@@ -1,2 +1,0 @@
-# classic-store-New
-classicStore

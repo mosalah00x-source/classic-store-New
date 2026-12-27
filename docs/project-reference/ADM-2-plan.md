@@ -1,13 +1,13 @@
 # ADM-2 — Admin Authentication, Authorization, Audit and APIs
 
-- **Status:** Documentation / proposal only. No implementation authorization.
+- **Status:** Phase 1 documentation-only scope approved and recorded; Phase 2 category implementation is **not authorized yet**.
 - **Canonical branch:** `docs/project-reference`
-- **Backend source inspected:** `BackendApp` at `1d51a796445d3326be002ff16d65468cfe72ae83` (2026-12-02).
+- **Backend source inspected:** `BackendApp` at merge commit `ea458eee46d27a721d2866a501e0d5a934363e5f` (2026-12-27).
 - **Related plan:** [ADM-1-plan.md](./ADM-1-plan.md), especially §§4–9 and §7.
 - **Related register:** [tasks/REGISTER.md](./tasks/REGISTER.md); task statuses remain unchanged by this plan.
 - **Predecessor:** V8 and V9 are merged. V9 is immutable; future schema changes must use a new migration (V10 or later).
 
-> This document is not approval to implement ADM2-01 or any later phase. Each implementation scope still requires explicit written PO authorization. No code, migration, branch or PR is authorized by this document.
+> This document records the completed documentation-only Phase 1 and the PO-approved category decisions below. It does **not** authorize Phase 2 implementation, code changes, migrations, implementation branches, PR creation, Ready transition or merge. Phase 2 requires the separate explicit instruction: ابدأ المرحلة 2.
 
 ## 1. Purpose and boundaries
 
@@ -276,10 +276,10 @@ Additional rules:
 6. **Bootstrap actor/IP metadata:** proposed no IP; actor=new ADMIN. Confirm if an operator identity/audit attribution is required.
 7. **Login IP trust boundary:** approved proxy list and how the actual client IP is derived in local vs hosted environments.
 8. **Runtime DB role timing:** provision/test locally during ADM-2 or defer provisioning to deployment preparation; in either case it is mandatory before hosting.
-9. **Category archive visibility:** navigation, homepage category grid and catalog filters remain undecided in the project records and must be resolved before category API behavior is finalized.
+9. **Category storefront visibility:** verified from current backend code and recorded in the 2026-12-27 amendment: archived categories are omitted from public category lists and product category projections; otherwise-visible products remain visible.
 10. **Refresh/revocation architecture:** decide the backend persistence/token-family design and align it with BE-012 BFF; existing refresh endpoint is not evidence of rotation/revocation.
 11. **Exact ADM2-01 file allowlist:** approve the proposed list in §3.1; any extra path requires a stop-and-ask.
-12. **ADM2-04 task acceptance order:** confirm category completion is a gate before product endpoints and clarify whether BE-013/BE-014 remain independently tracked tasks.
+12. **ADM2-04 task hierarchy:** categories are the first slice and products remain a later separately authorized slice. BE-013 tracks categories and BE-014 tracks products; BE-009 remains the umbrella until its parent/child hierarchy is resolved.
 
 ## 7. Authorization and change control
 
@@ -289,3 +289,105 @@ Additional rules:
 - V1–V9 are immutable; new schema changes use new numbered migrations and preserve all existing hashes.
 - Do not mark BE-009, BE-013, BE-014 or BE-017 In progress/Merged/Done merely because this plan exists.
 - Before any phase handoff, update STATE and append evidence to RECONCILIATION-LOG under R-01.
+
+
+## 8. 2026-12-27 amendment — approved Categories-first scope and Phase 2 plan
+
+This amendment supersedes any conflicting earlier proposal in this document about category archive semantics, category visibility, category permissions, category-first sequencing or the status of the next implementation authorization.
+
+### 8.1 PO decisions
+
+1. Reuse the existing store.categories.is_active field: false means archived; true means active/restored. No separate disabled state and no migration.
+2. New categories are created active. Create/update requests cannot set is_active. Supplying either is_active or isActive returns HTTP 400; it must not be silently ignored.
+3. Archiving a parent with active children returns HTTP 409. Restoring a child while its parent is archived returns HTTP 409.
+4. Archive/restore never deletes product/category association rows.
+5. Category list/detail and create/update require CATEGORY_WRITE. Archive/restore are ADMIN-only and must be enforced inside the service.
+6. Permission checks are DB-backed, service-level and deny by default. Successful category mutation and its audit insert are atomic.
+7. ADM2-02 permission enforcement is combined with the Categories slice of ADM2-04. Products remain outside this implementation slice.
+
+### 8.2 Verified database and DB-010 boundary
+
+At BackendApp merge SHA ea458eee46d27a721d2866a501e0d5a934363e5f, V2 defines store.categories with UUID id, nullable self-referencing parent_id (ON DELETE RESTRICT), required name_ar, nullable name_en, globally unique slug, sort_order default 0, and is_active default true. Its only self-hierarchy CHECK rejects direct self-parenting; ix_categories_parent indexes parent_id. The schema does not enforce maximum depth two or prevent multi-row cycles.
+
+V2 store.product_categories contains product_id/category_id foreign keys with ON DELETE CASCADE. Therefore category archive must be an UPDATE of is_active, never a physical delete.
+
+V9 seeds CATEGORY_WRITE for ADMIN and EDITOR. V9 has no separate category archive permission; do not change V9 or invent a permission. ADMIN-only archive/restore is a service-level role rule.
+
+DB-010 appears in REGISTER with scope “maximum category depth two, prevent cycles; archive constraints”; no separate DB-010 specification file was found in canonical docs. Phase 2 must enforce:
+- Root categories have parent_id null; children point only to an active root; no third level.
+- Reject self-parenting, cycles, and any reparenting that would create depth greater than two.
+- A category with children cannot be moved below another category if that would create depth three.
+- Archive a parent only after all active children have been archived.
+- Restore a child only after its parent is active.
+
+The V2 schema does not protect multi-row depth/cycle or archive-state invariants. Phase 2 must serialize every category mutation that can change parent_id or is_active using one fixed PostgreSQL transaction-scoped advisory lock. Acquire it before reading hierarchy state; hold it through validation, write and audit insertion. Every create/update/archive/restore path must use the same key, transaction and connection. Re-read and validate rows after acquiring the lock. Add PostgreSQL concurrency tests. Do not use a session-level lock. If the implementation cannot guarantee the same transaction/connection, stop and request a revised design. No migration is planned.
+
+### 8.3 Storefront behavior verified in current code
+
+- Public GET /api/v1/categories returns only active categories.
+- Public product category projections include only active categories.
+- Public categoryId filtering requires an active category; filtering by an archived category returns no products.
+- An otherwise-public product is not hidden merely because it has an association with an archived category. Product list/detail visibility continues to depend on product publication and active-variant rules. The archived category association remains stored but is not exposed as active category metadata.
+- Preserve this behavior in tests; do not delete product/category links or change product visibility in this category task.
+
+### 8.4 Phase 2 category API contract
+
+Base path is /api/v1. The existing OpenAPI POST /admin/categories entry is a partial design contract only; it is not evidence of an implemented endpoint.
+
+| Method | Path | Authorization | Behavior |
+|---|---|---|---|
+| GET | /api/v1/admin/categories | CATEGORY_WRITE | List all categories, active and archived; deterministic order by sortOrder then id. |
+| GET | /api/v1/admin/categories/{id} | CATEGORY_WRITE | Read one active or archived category; 404 if absent. |
+| POST | /api/v1/admin/categories | CATEGORY_WRITE | Create an active category; return 201. |
+| PATCH | /api/v1/admin/categories/{id} | CATEGORY_WRITE | Partial update of editable fields only; archive state unchanged; return 200. |
+| POST | /api/v1/admin/categories/{id}/archive | ADMIN only | Explicit archive operation; return 200. |
+| POST | /api/v1/admin/categories/{id}/restore | ADMIN only | Explicit restore operation; return 200. |
+
+Create fields: nameAr (required), nameEn (optional/nullable), slug (required), parentId (optional/nullable), sortOrder (optional; defaults to 0). PATCH accepts only supplied editable fields from the same set. Neither request accepts is_active or isActive. Response fields: id, parentId, nameAr, nameEn, slug, sortOrder, isActive. Do not invent category timestamps; V2 has no category created_at/updated_at columns.
+
+Errors: 400 VALIDATION_ERROR for malformed UUID/body, invalid values, missing required fields or attempted archive-state input; 401 UNAUTHENTICATED/INVALID_TOKEN; 403 FORBIDDEN for insufficient role/permission; 404 NOT_FOUND for missing category/parent; 409 for duplicate globally unique slug, depth/cycle or parent-child lifecycle conflict, and concurrent state conflict; 500 INTERNAL_ERROR without SQL details.
+
+### 8.5 Category audit contract
+
+Extend the existing AuditEventWriter and V9 store.audit_events table; no migration. Record one event for each successful create/update/archive/restore with actor ID/role, action, entity type CATEGORY, entity ID, correlation ID and allowlisted before/after snapshots. Allowlist only id, parentId, nameAr, nameEn, slug, sortOrder and isActive. Do not serialize arbitrary DTO/entity/request objects. Mutation and audit insert share one transaction; audit failure rolls back the category mutation. Do not record IP or User-Agent for category mutations.
+
+### 8.6 Exact Phase 2 file allowlist
+
+Phase 2 must branch from BackendApp at exact base SHA ea458eee46d27a721d2866a501e0d5a934363e5f. If BackendApp has moved, stop and request a new base decision. Create one Draft PR to BackendApp only. Allowed files:
+
+Existing files to modify:
+- backend/src/main/java/com/classicstore/audit/AuditEventWriter.java — same-transaction category mutation audit methods.
+- backend/src/main/java/com/classicstore/config/SecurityConfig.java — category route authorization wiring only if required; preserve the ADM2-01 matcher and customer behavior.
+- backend/src/test/java/com/classicstore/catalog/CatalogIntegrationTest.java — public archive visibility and retained product visibility regressions.
+- docs/api/openapi.yaml — complete category Admin endpoints, request/response schemas and error contract.
+
+New files:
+- backend/src/main/java/com/classicstore/admin/category/AdminCategoryController.java
+- backend/src/main/java/com/classicstore/admin/category/AdminCategoryService.java
+- backend/src/main/java/com/classicstore/admin/category/AdminCategoryRepository.java
+- backend/src/main/java/com/classicstore/admin/category/AdminCategoryDtos.java
+- backend/src/main/java/com/classicstore/admin/security/AdminPermissionService.java — DB-backed permission/role checks, default deny, used by service methods.
+- backend/src/test/java/com/classicstore/admin/AdminCategoryIntegrationTest.java
+- backend/src/test/java/com/classicstore/admin/AdminCategoryConcurrencyIntegrationTest.java
+
+No other file, dependency, workflow, migration, schema source, generated migration or product API is authorized. If an unlisted file is required, stop and ask. V1-V10 remain immutable.
+
+### 8.7 Required Phase 2 tests
+
+- ADMIN and EDITOR can list/detail via CATEGORY_WRITE; CUSTOMER and operational roles are denied; anonymous is 401.
+- ADMIN and EDITOR can create/update; CUSTOMER and operational roles are denied.
+- EDITOR cannot archive/restore; ADMIN can. Direct service invocation without a valid actor/DB permission is denied.
+- New categories default active. Create/update reject is_active and isActive with 400; generic update cannot change archive state.
+- Invalid fields/IDs return 400, missing category/parent returns 404, duplicate slug returns 409.
+- Enforce max depth two, reject self-parent/cycles, and reject reparenting that creates depth three.
+- Parent archive with active children returns 409; archive children then parent succeeds. Child restore under archived parent returns 409; restore parent then child succeeds.
+- Archive/restore preserves every product/category join row.
+- Each successful mutation creates exactly one correctly attributed audit event with allowlisted snapshots. Audit insert failure rolls back the mutation.
+- PostgreSQL concurrency tests prove conflicting hierarchy/lifecycle operations cannot violate depth, cycle or parent/child archive invariants.
+- Public category API omits archived categories; product category projections omit archived category metadata; otherwise-visible products remain visible; categoryId filtering by an archived category returns no products.
+
+### 8.8 Task mapping and authorization gate
+
+BE-013 is the Categories delivery task. BE-014 products remain a later separately authorized slice. BE-009 remains the broader Admin API umbrella until the PO resolves its parent/child hierarchy. BE-017 is already Merged under ADM2-01 and is not part of this category task.
+
+Phase 1 is documentation-only and complete. Phase 2 is **not authorized**. Wait for the separate explicit PO instruction: ابدأ المرحلة 2. No implementation branch, code, migration or PR may be created before that instruction.

@@ -1,5 +1,17 @@
 # STATE — Classic Store
 
+## Current handoff — ADM2 category slice (2026-12-27)
+
+- Documentation Phase 1 is completed as a documentation-only update on docs/project-reference.
+- BackendApp was verified at exact merge SHA ea458eee46d27a721d2866a501e0d5a934363e5f before preparing the plan.
+- PO-approved semantics: is_active=false means archived; true means active/restored. No separate disabled state and no migration. New categories are active. Create/update reject is_active and isActive with 400. Parent archive with active children and child restore under archived parent return 409. Archive preserves product/category links.
+- Category read/create/update require DB-backed CATEGORY_WRITE; archive/restore are ADMIN-only inside the service. Permission checks are service-level and deny by default. Mutation and audit insertion are atomic.
+- Public APIs hide archived category rows and category metadata, but do not hide an otherwise-public product solely because one of its category associations is archived.
+- DB-010 scope is recorded in REGISTER; no separate detailed task specification file exists. Phase 2 must protect depth/cycle/archive invariants with a shared transaction-scoped PostgreSQL advisory lock and concurrency tests.
+- BE-013 is the Categories slice; BE-014 products remain later; BE-009 remains the umbrella pending hierarchy decision. BE-017 remains Merged, not Done, pending the manual bootstrap-command exercise.
+- Phase 2 is NOT authorized. No implementation branch, backend code, migration or PR has been created. Wait for the separate explicit instruction: ابدأ المرحلة 2.
+
+
 **Repository:** mosalah00x-source/classic-store-New
 **Branch:** docs/project-reference (canonical documentation branch; documentation-only updates are committed directly without a PR)
 **Last updated:** 2026-12-27

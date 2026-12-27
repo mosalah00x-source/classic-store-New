@@ -1256,3 +1256,40 @@ Inspected `BackendApp` at exact HEAD `1d51a796445d3326be002ff16d65468cfe72ae83`:
 - **Remaining:** manual operational bootstrap command exercise; scope review and separate PO authorization for ADM2-02. Wider ADM-2 work and BE-018 remain open.
 - **Waiting:** new explicit PO authorization for any next implementation phase.
 - **Next:** stop. Review ADM2-02 scope and request fresh PO authorization before implementation.
+
+
+## 2026-12-27 — ADM2 category Phase 1 decisions and plan recorded [USER][GH]
+
+### Scope and branch preconditions
+- PO directed Phase 1 documentation only, updating exactly ADM-2-plan.md, STATE.md, tasks/REGISTER.md and this reconciliation log, then stop.
+- Before the documentation commit, live ref comparison confirmed BackendApp was identical to ea458eee46d27a721d2866a501e0d5a934363e5f; docs/project-reference was identical to parent 57e4dc5a12115e82d69d19549845e8521eadb3a5.
+- No backend code, migration, implementation branch or PR was created.
+
+### PO-approved category decisions [USER]
+- Reuse store.categories.is_active: false = archived; true = active/restored. No separate disabled state and no migration.
+- New category is active. Create/update reject both is_active and isActive request fields with 400.
+- Parent archive with active children returns 409. Child restore while its parent is archived returns 409.
+- Archive does not delete product/category associations.
+- Category read and create/update require CATEGORY_WRITE; archive/restore are ADMIN-only and must be enforced inside the service.
+- Permission checks are DB-backed, service-level and deny by default. Successful mutation and audit insert share one transaction.
+- ADM2-02 permission enforcement and the Categories slice of ADM2-04 are delivered together; products remain out of this slice.
+
+### Source verification [GH]
+- V2 defines store.categories with UUID id, nullable self-referencing parent_id (ON DELETE RESTRICT), name_ar, nullable name_en, globally unique slug, sort_order default 0, and is_active default true. Its only self-hierarchy CHECK rejects direct self-parenting; it does not enforce depth two or multi-row cycle prevention.
+- V2 store.product_categories has product/category FKs with ON DELETE CASCADE. Category archive must be an UPDATE of is_active, not physical deletion.
+- V9 seeds CATEGORY_WRITE to ADMIN and EDITOR. V9 has no separate category archive permission; ADMIN-only archive/restore is enforced as a service role rule without changing V9.
+- CatalogController exposes public GET /api/v1/categories; CatalogRepository.findActiveCategories() filters is_active=true. Product category projections and categoryId filtering also join active categories. Product list/detail visibility is independently determined by product publication and active variants, so archiving a category hides category metadata/filter but does not by itself hide the product.
+- docs/api/openapi.yaml currently contains only a partial POST /admin/categories design entry and no complete implemented Admin category API. Existing CatalogController is public read-only; no Admin category controller/service exists in the inspected source.
+- DB-010 appears in REGISTER with scope “maximum category depth two, prevent cycles; archive constraints”; no separate DB-010 task specification file was found in canonical docs. The existing schema does not protect multi-row depth/cycle invariants. Phase 2 therefore requires a shared transaction-scoped PostgreSQL advisory lock before hierarchy/lifecycle validation and mutation, plus PostgreSQL concurrency tests.
+
+### Phase 2 plan recorded; not authorized
+- Documented Admin API routes, request/response fields, permission rules, 400/401/403/404/409 behavior, audit allowlist/transaction semantics, exact file allowlist and acceptance tests in ADM-2-plan.md.
+- BE-013 remains Planned; BE-009 remains the umbrella pending hierarchy decision; BE-014 products remain later scope; BE-017 remains Merged, not Done, pending manual bootstrap operation test.
+- Phase 2 must start from BackendApp exact SHA ea458eee46d27a721d2866a501e0d5a934363e5f; if it has moved, stop and request a new base. No migration V1-V10, no product work, no Ready/Merge.
+- Authorization gate: wait for the PO's separate exact instruction ابدأ المرحلة 2.
+
+### R-01 handoff
+- Done: category decision and current source review documented; public visibility behavior, V2/V9 constraints, DB-010 limitation, concurrency approach, API contract, file allowlist and tests recorded.
+- Remaining: Phase 2 implementation and verification; not authorized yet.
+- Waiting: explicit PO instruction ابدأ المرحلة 2.
+- Next: stop; do not create an implementation branch or touch backend code.
