@@ -97,7 +97,10 @@ class AdminCategoryConcurrencyIntegrationTest {
             start.countDown();
             int createStatus = create.get(30, TimeUnit.SECONDS);
             int archiveStatus = archive.get(30, TimeUnit.SECONDS);
-            assertThat(java.util.List.of(createStatus, archiveStatus)).containsExactlyInAnyOrder(201, 409);
+            assertThat((createStatus == 201 && archiveStatus == 409)
+                    || (createStatus == 409 && archiveStatus == 200))
+                    .as("either child creation wins and blocks archive, or archive wins and blocks child creation")
+                    .isTrue();
         } finally {
             pool.shutdownNow();
         }
@@ -107,7 +110,13 @@ class AdminCategoryConcurrencyIntegrationTest {
         int activeChildren = jdbc.queryForObject("""
                 SELECT count(*) FROM store.categories WHERE parent_id=? AND is_active=true
                 """, Integer.class, parent);
-        assertThat(active && activeChildren > 0 || !active && activeChildren == 0).isTrue();
+        if (createStatus == 201) {
+            assertThat(active).isTrue();
+            assertThat(activeChildren).isEqualTo(1);
+        } else {
+            assertThat(active).isFalse();
+            assertThat(activeChildren).isZero();
+        }
     }
 
     @Test
