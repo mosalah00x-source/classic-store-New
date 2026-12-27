@@ -9,6 +9,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+
+import javax.sql.DataSource;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,12 +35,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 @ActiveProfiles("test")
 class AdminCategoryConcurrencyIntegrationTest {
     private static final String PASSWORD = "StrongPassword#2026";
+    private static final long CATEGORY_MUTATION_LOCK_KEY = 7_104_202_613L;
 
     @Autowired MockMvc mvc;
     @Autowired JdbcTemplate jdbc;
     @Autowired ObjectMapper json;
     @Autowired TokenService tokens;
     @Autowired PasswordEncoder passwords;
+    @Autowired DataSource dataSource;
 
     private UserRecord admin() {
         UUID id = UUID.randomUUID();
@@ -144,4 +150,86 @@ class AdminCategoryConcurrencyIntegrationTest {
                 UUID.class, second);
         assertThat(firstParent == null || secondParent == null).isTrue();
     }
+
+    private void assertMutationWaitsForAdvisoryLock(java.util.concurrent.Callable<Integer> request,
+                                                    int expectedStatus) throws Exception {
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try (Connection lockConnection = dataSource.getConnection()) {
+            lockConnection.setAutoCommit(true);
+            try (PreparedStatement acquire = lockConnection.prepareStatement("SELECT pg_advisory_lock(?)")) {
+                acquire.setLong(1, CATEGORY_MUTATION_LOCK_KEY);
+                acquire.execute();
+            }
+
+            Future<Integer> response = executor.submit(request);
+            boolean observedWaitingBackend = false;
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+            try {
+                while (System.nanoTime() < deadline) {
+                    Integer waiting = jdbc.queryForObject("""
+                            SELECT count(*)
+                              FROM pg_stat_activity
+                             WHERE datname = current_database()
+                               AND pid <> pg_backend_pid()
+                               AND wait_event_type = 'Lock'
+                               AND wait_event = 'advisory'
+                               AND query LIKE '%pg_advisory_xact_lock%'
+                            """, Integer.class);
+                    if (waiting != null && waiting > 0) {
+                        observedWaitingBackend = true;
+                        break;
+                    }
+                    if (response.isDone()) break;
+                    Thread.sleep(50);
+                }
+                assertThat(observedWaitingBackend)
+                        .as("the HTTP mutation must reach and wait on the category advisory lock")
+                        .isTrue();
+            } finally {
+                try (PreparedStatement release = lockConnection.prepareStatement("SELECT pg_advisory_unlock(?)")) {
+                    release.setLong(1, CATEGORY_MUTATION_LOCK_KEY);
+                    release.execute();
+                }
+            }
+            assertThat(response.get(20, TimeUnit.SECONDS)).isEqualTo(expectedStatus);
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void createPatchArchiveAndRestoreWaitForTheSameIndependentAdvisoryLock() throws Exception {
+        UserRecord actor = admin();
+        String authorization = bearer(actor);
+        UUID patchTarget = create(actor, "lock-patch-" + UUID.randomUUID());
+        UUID archiveTarget = create(actor, "lock-archive-" + UUID.randomUUID());
+        UUID restoreTarget = create(actor, "lock-restore-" + UUID.randomUUID());
+        mvc.perform(post("/api/v1/admin/categories/" + restoreTarget + "/archive")
+                        .header("Authorization", authorization))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk());
+
+        assertMutationWaitsForAdvisoryLock(() ->
+                mvc.perform(post("/api/v1/admin/categories").header("Authorization", authorization)
+                                .contentType(APPLICATION_JSON)
+                                .content(json.writeValueAsString(Map.of("nameAr", "Create under lock",
+                                        "slug", "lock-create-" + UUID.randomUUID()))))
+                        .andReturn().getResponse().getStatus(), 201);
+
+        assertMutationWaitsForAdvisoryLock(() ->
+                mvc.perform(patch("/api/v1/admin/categories/" + patchTarget)
+                                .header("Authorization", authorization).contentType(APPLICATION_JSON)
+                                .content("{\\"nameAr\\":\\"Patch under lock\\"}"))
+                        .andReturn().getResponse().getStatus(), 200);
+
+        assertMutationWaitsForAdvisoryLock(() ->
+                mvc.perform(post("/api/v1/admin/categories/" + archiveTarget + "/archive")
+                                .header("Authorization", authorization))
+                        .andReturn().getResponse().getStatus(), 200);
+
+        assertMutationWaitsForAdvisoryLock(() ->
+                mvc.perform(post("/api/v1/admin/categories/" + restoreTarget + "/restore")
+                                .header("Authorization", authorization))
+                        .andReturn().getResponse().getStatus(), 200);
+    }
+
 }
