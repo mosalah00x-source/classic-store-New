@@ -55,7 +55,7 @@ Only these statuses are permitted: Planned, In progress, In review, Merged, Done
 | BE-019 | ADM-4 follow-up | Define and validate URL-safe category slug contract if category slugs are used in storefront URLs | Planned | — | — | — | Not required | [USER] Record as separate, non-blocking follow-up; no implementation authorized | BE-013; storefront category-route decision | Planned; no task file yet — follow-up noted in [ADM-2-plan.md](../ADM-2-plan.md) §8.10 | 2026-12-27 |
 | BE-018 | Refresh token rotation and reuse detection | Backend-persisted refresh-token family, atomic rotation, reuse detection and logout revocation; separate from ADM2-03 audit integration | Planned | — | — | — | Not required | Separate implementation authorization required | ADM2-01 token_version foundation; align with BE-012 without delegating backend lifecycle | [ADM-2-plan.md](../ADM-2-plan.md) — separate Backend task | 2026-12-22 |
 | BE-014 | ADM-5 | Product/variant/price management API | Planned | — | — | — | Not required | — | ADM-2 | [ADM-2-plan.md](../ADM-2-plan.md) — mapped to products slice in ADM2-04; proposal only | 2026-12-22 |
-| BE-013 | ADM-4 | Category management API and lifecycle rules (first Admin API slice) | In progress | [#41](https://github.com/mosalah00x-source/classic-store-New/pull/41) — Draft | — | — (PR-head Run [#52117713783](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52117713783) success; not merge CI) | Not required | [USER] Phase 2 authorized with four explicit overrides; PR remains Draft | ADM2-02 permission enforcement + ADM2-03 audit integration; ADM2-01 | [ADM-2-plan.md](../ADM-2-plan.md) §8.9 — implementation and CI evidence | 2026-12-27 |
+| BE-013 | ADM-4 | Category management API and lifecycle rules (first Admin API slice) | In progress | [#41](https://github.com/mosalah00x-source/classic-store-New/pull/41) — Draft | — | — (PR-head Run [#52125884483](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52125884483) success on Head `788e732cc0c3a9e48e357fe1f741b41eaf6e306c`; not merge CI) | Not required | [USER] Phase 2 authorized with four explicit overrides and test-only review follow-up; PR remains Draft | ADM2-02 permission enforcement + ADM2-03 audit integration; ADM2-01 | [ADM-2-plan.md](../ADM-2-plan.md) §8.10 — implementation, review and CI evidence | 2026-12-27 |
 | BE-012 | ADM-3 | Admin frontend shell and Next.js BFF session | Planned | — | — | — | Not required | — | ADM-1 | ADMIN-0 roadmap | 2026-11-23 |
 
 ### ADM-2 category slice — implementation status (2026-12-27)
@@ -63,7 +63,7 @@ Only these statuses are permitted: Planned, In progress, In review, Merged, Done
 - ADM2-02 permission enforcement is combined with the Categories-first slice of ADM2-04 for BE-013. Category read/create/update require DB-backed CATEGORY_WRITE; archive/restore are ADMIN-only inside the service.
 - PO-approved lifecycle semantics reuse V2 store.categories.is_active; no migration. The four additional PATCH/idempotency/service-rejection decisions are recorded in ADM-2-plan.md §8.9.
 - Category mutation audit is atomic with the mutation; service-level rejection audit is REQUIRES_NEW and best-effort.
-- BE-013 is In progress under Draft PR #41, Head 860ef559127f093fec4c72c702b69bbfe5cc609c. PR-head CI Run #52117713783 passed all jobs; backend 75/75 tests passed. This is not merge CI.
+- BE-013 is In progress under Draft PR #41, final Head `788e732cc0c3a9e48e357fe1f741b41eaf6e306c`. Exact-Head CI Run #52125884483 passed all three jobs; backend 81/81 tests passed. This is PR-head CI, not merge CI.
 - BackendApp remains at the approved base SHA ea458eee46d27a721d2866a501e0d5a934363e5f. The PR changes exactly the ten paths in ADM-2-plan.md §8.9; no migration or product scope changed.
 - BE-009 remains the umbrella with parent/child hierarchy open. BE-014 products remain future scope. PR #41 remains Draft; no Ready or merge is authorized.
 
@@ -148,3 +148,7 @@ Only these statuses are permitted: Planned, In progress, In review, Merged, Done
 - PO authorized only the missing §8.7 tests in the two existing category test files. PR #41 remains Draft; no Ready/Merge authorization.
 - Required coverage: missing-resource and missing-parent 404; invalid ID/malformed JSON 400; self-parent and moving a root with children 409; deterministic advisory-lock wait proof for all four mutation methods; exact seven-key audit snapshots.
 - BE-019 records the separate, non-blocking category slug URL-contract follow-up. No slug validation/normalization is part of PR #41.
+
+
+- Final PR #41 test follow-up Head: `788e732cc0c3a9e48e357fe1f741b41eaf6e306c`; exact-Head Run #52125884483 succeeded across api-lint, verify migrations and backend (81 tests, 0 failures).
+- PR #41 remains Draft. No Ready or Merge action is authorized.
