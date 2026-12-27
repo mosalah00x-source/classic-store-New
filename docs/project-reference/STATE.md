@@ -6,8 +6,8 @@
 - **Phase 2:** implementation is in progress under Draft PR [#41](https://github.com/mosalah00x-source/classic-store-New/pull/41); no Ready transition or merge.
 - **Branch:** backend/adm-2-02-categories-admin.
 - **Base:** BackendApp exact SHA ea458eee46d27a721d2866a501e0d5a934363e5f. Live comparison confirmed BackendApp remains identical to that SHA.
-- **Final PR Head:** 2a44780b234c2e2f16dfb273bc9b7cc21da353c5.
-- **CI:** Run [52116687345](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52116687345) succeeded on the exact final Head. api-lint, verify migrations and backend all passed; backend reports 75 tests, 0 failures/errors/skips.
+- **Final PR Head:** 860ef559127f093fec4c72c702b69bbfe5cc609c.
+- **CI:** Run [52117713783](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52117713783) succeeded on the exact final Head. api-lint, verify migrations and backend all passed; backend reports 75 tests, 0 failures/errors/skips.
 - **Four PO overrides:** PATCH omission leaves a field unchanged; null parentId makes root, null nameEn clears, null nameAr/slug/sortOrder is 400. Archived category may edit nameAr/nameEn/slug/sortOrder but parentId changes are 409. Repeated archive/restore returns 409 without category mutation audit. Service-level permission rejection returns 403 and records ADMIN_ACCESS_REJECTED in independent best-effort transaction.
 - **Implementation:** category API, DB-backed service permissions, two-level hierarchy/lifecycle enforcement with shared transaction-scoped PostgreSQL advisory lock, atomic allowlisted category audit, storefront regressions and concurrency tests.
 - **Diff:** exactly 10 files listed in ADM-2-plan.md §8.9. No SecurityConfig change required; no migrations V1–V10, dependencies, workflow files, products or product behavior changed.

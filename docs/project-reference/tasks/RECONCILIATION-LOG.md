@@ -1336,3 +1336,13 @@ The PO explicitly authorized Phase 2 from plan commit 73b7a2129bcdef63f6fa1db574
 - Remaining: PO review of full PR diff and decision whether to request changes or later authorize Ready/merge.
 - Waiting: PO review. PR must remain Draft; no merge, products, BE-018 or out-of-allowlist changes.
 - Next: stop after documentation update and provide PR link, exact Head SHA, CI run and full diff link.
+
+
+## 2026-12-27 — final PR Head and CI rerun after expanded role coverage [GH]
+
+- Added explicit denial coverage for CUSTOMER, WAREHOUSE, OPERATIONS and SUPPORT on category create/update paths, ADMIN list/detail access, and direct service invocation with a WAREHOUSE actor lacking CATEGORY_WRITE.
+- Run #52117386256 failed only the direct-service rejection audit test: MockHttpServletRequest had requestURI but no servletPath, so the existing AntPathRequestMatcher did not match. Set the servletPath in the test fixture; production matcher behavior was not changed.
+- Final branch Head is now 860ef559127f093fec4c72c702b69bbfe5cc609c. PR #41 remains Open Draft.
+- Final exact-Head CI is [Run #52117713783](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52117713783), conclusion success. api-lint, verify migrations and backend all passed. Backend Maven verify: 75 tests, 0 failures, 0 errors, 0 skipped.
+- BackendApp remains at ea458eee46d27a721d2866a501e0d5a934363e5f. The PR still changes exactly the ten approved files; no migration, product or out-of-allowlist changes.
+- Previous PR Head 2a44780b234c2e2f16dfb273bc9b7cc21da353c5 and its Run #52116687345 are superseded for final delivery by this Head and Run.
