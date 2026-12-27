@@ -280,3 +280,13 @@
 - **Remaining:** manually exercise the bootstrap command during controlled operational setup; plan and obtain separate authorization for ADM2-02. ADM2-03 and BE-018 remain separate scopes.
 - **Waiting:** no implementation authorization for the next phase.
 - **Next:** stop. ADM2-02 requires scope review and fresh explicit PO authorization.
+
+
+## 2026-12-27 — PR #41 PO review and test-coverage follow-up [USER]
+
+- PO reviewed the PR #41 diff without running it. No production-code defect was identified in the five reviewed areas: DB-backed service authorization (including ADMIN-only archive/restore), lock acquisition before hierarchy reads and retention through audit in the transaction, rollback on audit failure, PATCH missing/null semantics, and rejection of `is_active`/`isActive`.
+- PO withheld Ready because §8.7 coverage was incomplete. Explicitly authorized adding tests only to `AdminCategoryIntegrationTest.java` and `AdminCategoryConcurrencyIntegrationTest.java`: missing-resource/parent 404s; invalid ID and malformed JSON 400s; self-parent 409; moving a root with children under another root 409; deterministic waiting on the same advisory lock for create/patch/archive/restore using an independent lock-holding connection; and exact seven-key `before_data`/`after_data` assertions.
+- Production changes are allowed only if one of these tests reveals an actual defect, and only within the approved PR file allowlist. Do not weaken tests.
+- Non-blocking follow-up recorded separately as BE-019: assess/define URL-safe category slug rules if category slugs are used in storefront URLs. Current code accepts any non-empty slug including whitespace and slash; no slug behavior change is included in PR #41.
+- PR #41 remains Open / Draft. No Ready or Merge authorization. `BackendApp` must remain at `ea458eee46d27a721d2866a501e0d5a934363e5f`.
+- Test additions are committed to `backend/adm-2-02-categories-admin`; exact final Head and CI evidence are to be recorded after all required jobs finish.
