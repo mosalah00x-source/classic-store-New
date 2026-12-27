@@ -443,4 +443,114 @@ class AdminCategoryIntegrationTest {
         assertThat(jdbc.queryForObject("SELECT is_active FROM store.categories WHERE id=?",
                 Boolean.class, id)).isTrue();
     }
+
+    @Test
+    void missingCategoriesAndMissingParentReturnNotFound() throws Exception {
+        UserRecord admin = user("ADMIN");
+        UUID missing = UUID.randomUUID();
+        String authorization = bearer(admin);
+
+        mvc.perform(get("/api/v1/admin/categories/" + missing).header("Authorization", authorization))
+                .andExpect(status().isNotFound());
+        mvc.perform(patch("/api/v1/admin/categories/" + missing).header("Authorization", authorization)
+                        .contentType(APPLICATION_JSON).content("{\\"nameAr\\":\\"غير موجود\\\"}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/admin/categories/" + missing + "/archive")
+                        .header("Authorization", authorization)).andExpect(status().isNotFound());
+        mvc.perform(post("/api/v1/admin/categories/" + missing + "/restore")
+                        .header("Authorization", authorization)).andExpect(status().isNotFound());
+
+        String body = "{\\"nameAr\\":\\"ابن بأب مفقود\\",\\"slug\\":\\"missing-parent-"
+                + UUID.randomUUID() + "\\",\\"parentId\\":\\"" + missing + "\\"}";
+        mvc.perform(post("/api/v1/admin/categories").header("Authorization", authorization)
+                        .contentType(APPLICATION_JSON).content(body))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void invalidIdsAndMalformedJsonReturnBadRequest() throws Exception {
+        UserRecord admin = user("ADMIN");
+        String authorization = bearer(admin);
+
+        mvc.perform(get("/api/v1/admin/categories/not-a-uuid").header("Authorization", authorization))
+                .andExpect(status().isBadRequest());
+        mvc.perform(patch("/api/v1/admin/categories/not-a-uuid").header("Authorization", authorization)
+                        .contentType(APPLICATION_JSON).content("{\\"nameAr\\":\\"x\\"}"))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/api/v1/admin/categories").header("Authorization", authorization)
+                        .contentType(APPLICATION_JSON).content("{not-json"))
+                .andExpect(status().isBadRequest());
+        UUID id = createId(admin, "JSON سليم", "malformed-json-" + UUID.randomUUID());
+        mvc.perform(patch("/api/v1/admin/categories/" + id).header("Authorization", authorization)
+                        .contentType(APPLICATION_JSON).content("{not-json"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void categoryCannotBeItsOwnParent() throws Exception {
+        UserRecord admin = user("ADMIN");
+        UUID category = createId(admin, "جذر ذاتي", "self-parent-" + UUID.randomUUID());
+
+        mvc.perform(patch("/api/v1/admin/categories/" + category).header("Authorization", bearer(admin))
+                        .contentType(APPLICATION_JSON).content("{\\"parentId\\":\\"" + category + "\\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CONFLICT"));
+        assertThat(jdbc.queryForObject("SELECT parent_id FROM store.categories WHERE id=?",
+                UUID.class, category)).isNull();
+    }
+
+    @Test
+    void rootWithChildrenCannotBeMovedUnderAnotherRoot() throws Exception {
+        UserRecord admin = user("ADMIN");
+        UUID sourceRoot = createId(admin, "الجذر المصدر", "move-root-source-" + UUID.randomUUID());
+        UUID destinationRoot = createId(admin, "الجذر الوجهة", "move-root-destination-" + UUID.randomUUID());
+        UUID child = createIdWithParent(admin, sourceRoot, "move-root-child-" + UUID.randomUUID());
+
+        mvc.perform(patch("/api/v1/admin/categories/" + sourceRoot).header("Authorization", bearer(admin))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\\"parentId\\":\\"" + destinationRoot + "\\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("CONFLICT"));
+
+        assertThat(jdbc.queryForObject("SELECT parent_id FROM store.categories WHERE id=?",
+                UUID.class, sourceRoot)).isNull();
+        assertThat(jdbc.queryForObject("SELECT parent_id FROM store.categories WHERE id=?",
+                UUID.class, child)).isEqualTo(sourceRoot);
+    }
+
+    private UUID createIdWithParent(UserRecord actor, UUID parentId, String slug) throws Exception {
+        String body = json.writeValueAsString(Map.of("nameAr", "ابن", "slug", slug, "parentId", parentId.toString()));
+        JsonNode node = json.readTree(mvc.perform(post("/api/v1/admin/categories")
+                        .header("Authorization", bearer(actor)).contentType(APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
+        return UUID.fromString(node.get("id").asText());
+    }
+
+    @Test
+    void categoryAuditSnapshotsContainExactlySevenAllowlistedFields() throws Exception {
+        UserRecord admin = user("ADMIN");
+        UUID id = createId(admin, "قبل", "audit-fields-" + UUID.randomUUID());
+        mvc.perform(patch("/api/v1/admin/categories/" + id).header("Authorization", bearer(admin))
+                        .contentType(APPLICATION_JSON).content("{\\"nameAr\\":\\"بعد\\"}"))
+                .andExpect(status().isOk());
+
+        List<String> expected = List.of("id", "isActive", "nameAr", "nameEn",
+                "parentId", "slug", "sortOrder");
+        List<String> beforeKeys = jdbc.queryForList("""
+                SELECT field_name
+                  FROM store.audit_events e
+                  CROSS JOIN LATERAL jsonb_object_keys(e.before_data) AS fields(field_name)
+                 WHERE e.entity_type='CATEGORY' AND e.entity_id=? AND e.action='CATEGORY_UPDATED'
+                 ORDER BY field_name
+                """, String.class, id.toString());
+        List<String> afterKeys = jdbc.queryForList("""
+                SELECT field_name
+                  FROM store.audit_events e
+                  CROSS JOIN LATERAL jsonb_object_keys(e.after_data) AS fields(field_name)
+                 WHERE e.entity_type='CATEGORY' AND e.entity_id=? AND e.action='CATEGORY_UPDATED'
+                 ORDER BY field_name
+                """, String.class, id.toString());
+        assertThat(beforeKeys).containsExactlyElementsOf(expected);
+        assertThat(afterKeys).containsExactlyElementsOf(expected);
+    }
+
 }
