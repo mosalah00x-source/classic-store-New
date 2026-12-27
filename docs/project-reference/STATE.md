@@ -3,7 +3,7 @@
 **Repository:** mosalah00x-source/classic-store-New
 **Branch:** docs/project-reference (canonical documentation branch; documentation-only updates are committed directly without a PR)
 **Last updated:** 2026-12-27
-**Task status snapshot:** DB-008 = `Merged` (not Done); DB-009 = `Merged` (not Done); BE-008 = `In progress`; BE-017 = `In review`. `tasks/REGISTER.md` is the canonical task-status table.
+**Task status snapshot:** DB-008 = `Merged` (not Done); DB-009 = `Merged` (not Done); BE-008 = `In progress`; BE-017 = `Merged`. `tasks/REGISTER.md` is the canonical task-status table.
 **Basis:** live GitHub review on 2026-12-01. PR #38 is merged to `BackendApp` at exact Merge SHA `e761928f34d3419b1b0ccf1dcc6267e00300dba8` (13:06:45 UTC); merge commit has two parents and pinned V8 source commit `ba3169f71dcf72924b3772221f2c4bcb18d1d76c` is an ancestor of the merge. Backend CI push Run #201 / [46652940802](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46652940802) completed `success` on that exact Merge SHA. All three jobs (`verify migrations`, `api-lint`, `backend`) succeeded. The `verify migrations` log confirms `generate-migrations.py --check`, pinned V1–V7/V8 sources and all eight migration hashes, hash-tamper self-tests, clean V1–V8 on PostgreSQL 16 / Flyway 10.20.1, Flyway idempotence, migration invariants, and V1–V7-to-V8 upgrade with EDITOR absent before V8 and present after, followed by an idempotent rerun. The branch-retention gates are satisfied; PO may now delete `backend/adm-1-v8-editor-role`.
 
 > This file is the single entry point for every session. Read it first, then `tasks/REGISTER.md`, then the latest entry in `tasks/RECONCILIATION-LOG.md`. Do not duplicate REGISTER content here. Follow [WORKING-RULES.md](./WORKING-RULES.md), Rule R-01, for every unfinished-task handoff.
@@ -236,3 +236,31 @@
 - **Remaining:** independent review/approval and a separate explicit PO merge decision. If merged, use Create a merge commit only; Squash/Rebase are prohibited.
 - **Waiting:** PR review and separate merge authorization.
 - **Next:** wait for review. Do not merge or start another ADM-2 phase without separate authorization.
+
+
+## 2026-12-27 — ADM2-01 merged; Merge-SHA CI passed [USER][GH]
+
+### Merge evidence
+- PO explicitly authorized merging PR #40 to `BackendApp` with **Create a merge commit only**. The required pre-merge values matched: PR Head `c1943fa3b9fd0100bf0ea8b0937085ec11a7cee4`; BackendApp base `1d51a796445d3326be002ff16d65468cfe72ae83`; exact-Head CI Run #52102918549 had all three jobs successful.
+- PR #40 was merged successfully using GitHub merge method `merge` (not Squash or Rebase). Merge SHA: `ea458eee46d27a721d2866a501e0d5a934363e5f`.
+- PR: https://github.com/mosalah00x-source/classic-store-New/pull/40
+- BackendApp now points to the Merge SHA. The implementation branch `backend/adm-2-01-auth-bootstrap` was not deleted.
+
+### CI on the exact Merge SHA
+- Run #52111016778: https://github.com/mosalah00x-source/classic-store-New/actions/runs/52111016778 — event `push`, branch `BackendApp`, exact Head/Merge SHA `ea458eee46d27a721d2866a501e0d5a934363e5f`, completed `success`.
+- All three jobs succeeded: `backend`, `api-lint`, and `verify migrations`.
+- Migration verification included pinned source/hash checks, clean migration application, Flyway idempotence, migration invariants, V1–V9 to V10 upgrade with existing CUSTOMER default state `false:0`, database-user checks, and append-only audit guard checks.
+- Backend job completed successfully on the Merge SHA.
+
+### Completion boundary and remaining work
+- **ADM2-01 is complete and merged.** Its authorized authentication boundary, V10 token-version/forced-password foundation, protected first-admin bootstrap, and foundational audit work are now on `BackendApp`.
+- BE-017 is recorded as **Merged, not Done**: code and migration are merged and Merge-SHA CI passed, but the approved operator command has not yet been manually exercised as an operational check. The deployment procedure must disable `ADMIN_BOOTSTRAP_ENABLED` after the first successful bootstrap.
+- The four non-blocking follow-ups remain tracked: rejected-admin audit-volume rate limiting in ADM2-05; manual bootstrap command exercise and disabling its flag; revisit raw-path checks in the JWT filter; replace deprecated `AntPathRequestMatcher` in a separately scoped task.
+- ADM2-02, ADM2-03, ADM2-04, ADM2-05 and BE-018 remain incomplete/not started as applicable. Do not infer completion of the wider ADM-2 epic from ADM2-01 merge.
+- No further implementation was started. No branch was deleted.
+
+### R-01 handoff
+- **Done:** pre-merge refs and all three Head checks verified; PR #40 merged with merge commit; exact Merge-SHA Run #52111016778 completed success across all three jobs; documentation reconciled.
+- **Remaining:** manually exercise the bootstrap command during controlled operational setup; plan and obtain separate authorization for ADM2-02. ADM2-03 and BE-018 remain separate scopes.
+- **Waiting:** no implementation authorization for the next phase.
+- **Next:** stop. ADM2-02 requires scope review and fresh explicit PO authorization.

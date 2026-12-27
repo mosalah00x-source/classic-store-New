@@ -1222,3 +1222,37 @@ Inspected `BackendApp` at exact HEAD `1d51a796445d3326be002ff16d65468cfe72ae83`:
 - Four follow-up notes recorded, not blockers: (1) rate-limit unauthenticated rejected-admin audit volume in ADM2-05; (2) disable `ADMIN_BOOTSTRAP_ENABLED` after first bootstrap and manually exercise the operator command once; (3) revisit raw-path checks in JWT filter during security hardening; (4) replace deprecated `AntPathRequestMatcher` in a separately scoped task.
 - No code was changed, no merge was performed, and no ADM2-02/ADM2-03/BE-018 work was started.
 - **R-01:** Done — review outcome, current Head/base, description update, Ready transition and exact-Head CI recorded. Remaining — PR review and separate PO merge decision. Waiting — review/merge authorization. Next — await review; merge only with explicit authorization and Create a merge commit.
+
+
+## 2026-12-27 — PR #40 merged; exact Merge-SHA CI passed [USER][GH]
+
+### Pre-merge gates and merge method
+- PO explicitly authorized merging PR #40 to `BackendApp` with Create a merge commit only; Squash and Rebase were prohibited.
+- Immediately before merge, live GitHub values matched the requested preconditions:
+  - PR Head: `c1943fa3b9fd0100bf0ea8b0937085ec11a7cee4`.
+  - `BackendApp` base: `1d51a796445d3326be002ff16d65468cfe72ae83`.
+  - Exact-Head Run #52102918549: success; `backend`, `api-lint`, and `verify migrations` all passed.
+- GitHub merge action used method `merge`; result reported merged=true.
+- Merge commit: `ea458eee46d27a721d2866a501e0d5a934363e5f`.
+- PR #40: https://github.com/mosalah00x-source/classic-store-New/pull/40
+- Live PR state after merge: closed / merged. `BackendApp` ref points to the Merge SHA. Implementation branch `backend/adm-2-01-auth-bootstrap` was retained.
+
+### Merge-SHA CI
+- Run #52111016778: https://github.com/mosalah00x-source/classic-store-New/actions/runs/52111016778
+- Event: `push`; branch: `BackendApp`; exact SHA: `ea458eee46d27a721d2866a501e0d5a934363e5f`.
+- Workflow conclusion: `success`.
+- `backend`: success.
+- `api-lint`: success.
+- `verify migrations`: success. The migration job verified generated migrations and pinned hashes, tamper detection, clean PostgreSQL 16 migration, Flyway idempotence, schema invariants, V1–V9-to-V10 upgrade and defaults, configured DB usernames, and audit append-only guards.
+
+### Status decisions and scope boundary
+- ADM2-01 is complete/merged.
+- BE-017 status is **Merged**, not Done: the implementation and V10 migration are merged and exact Merge-SHA CI passed, but the operator bootstrap command has not yet been manually exercised as an operational check. The operational procedure must turn off `ADMIN_BOOTSTRAP_ENABLED` after first successful bootstrap.
+- The four review follow-ups remain tracked and are not merge blockers: rate-limit rejected unauthenticated admin audit volume (ADM2-05); manually exercise bootstrap command and disable flag; revisit raw-path JWT-filter checks; replace deprecated `AntPathRequestMatcher` in a separately scoped task.
+- ADM2-02, ADM2-03, ADM2-04, ADM2-05 and BE-018 remain incomplete/not started as applicable. No subsequent phase was started and no implementation branch was deleted.
+
+### R-01 handoff
+- **Done:** verified all pre-merge gates; merged PR #40 using merge commit; confirmed exact Merge-SHA CI success across all three jobs; updated STATE and REGISTER.
+- **Remaining:** manual operational bootstrap command exercise; scope review and separate PO authorization for ADM2-02. Wider ADM-2 work and BE-018 remain open.
+- **Waiting:** new explicit PO authorization for any next implementation phase.
+- **Next:** stop. Review ADM2-02 scope and request fresh PO authorization before implementation.
