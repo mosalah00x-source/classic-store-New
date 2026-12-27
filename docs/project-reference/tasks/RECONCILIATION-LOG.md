@@ -1293,3 +1293,46 @@ Inspected `BackendApp` at exact HEAD `1d51a796445d3326be002ff16d65468cfe72ae83`:
 - Remaining: Phase 2 implementation and verification; not authorized yet.
 - Waiting: explicit PO instruction ابدأ المرحلة 2.
 - Next: stop; do not create an implementation branch or touch backend code.
+
+
+## 2026-12-27 — ADM2 Categories Phase 2 implementation and PR-head CI [USER][GH]
+
+### PO authorization and four overrides [USER]
+The PO explicitly authorized Phase 2 from plan commit 73b7a2129bcdef63f6fa1db574c0c79c138121b2 and approved these overrides to §8:
+1. PATCH omission leaves fields unchanged; explicit null parentId makes root; explicit null nameEn clears; null nameAr, slug or sortOrder returns 400.
+2. Archived categories may edit nameAr, nameEn, slug and sortOrder; a changed parentId returns 409.
+3. Repeated archive of archived category and restore of active category return 409 without a category mutation audit event.
+4. Service-level permission rejection returns 403 and attempts ADMIN_ACCESS_REJECTED in an independent REQUIRES_NEW transaction, best-effort; EDITOR denial is tested.
+
+### Implementation [GH]
+- Created branch backend/adm-2-02-categories-admin from exact BackendApp base ea458eee46d27a721d2866a501e0d5a934363e5f.
+- PR #41: https://github.com/mosalah00x-source/classic-store-New/pull/41; state open, Draft, not merged.
+- Final Head SHA: 2a44780b234c2e2f16dfb273bc9b7cc21da353c5.
+- Implemented category controller, DTO parsing, repository, transactional service, DB-backed AdminPermissionService, CATEGORY mutation audit writer, storefront regression and PostgreSQL concurrency tests; completed OpenAPI category paths/schemas.
+- Category mutation service methods share one transaction-scoped PostgreSQL advisory lock, including create/update/archive/restore. Audit mutations use the same transaction with allowlisted before/after data. Service-level role/permission denials call existing REQUIRES_NEW rejectedAdminAccess and are best-effort.
+- Exactly ten changed files, all within the §8.6 allowlist. No SecurityConfig change was required because the ADM2-01 admin RequestMatcher already protects /api/v1/admin/**. No migration, dependency, workflow, product API or product behavior change.
+
+### CI evidence [GH]
+- First PR-head Run #52116415745 failed at testCompile: Java rejected an interpolated text block in the ADMIN_ACCESS_REJECTED path assertion (AdminCategoryIntegrationTest.java lines 144–146). Corrected the assertion to bind the two path values as SQL parameters.
+- Final PR-head Run #52116687345 succeeded on exact final Head 2a44780b234c2e2f16dfb273bc9b7cc21da353c5.
+- Jobs api-lint, verify migrations and backend all succeeded.
+- Backend Maven verify: 75 tests, 0 failures, 0 errors, 0 skipped. AdminCategoryIntegrationTest: 15 tests; AdminCategoryConcurrencyIntegrationTest: 2 tests.
+- verify migrations passed source/lock verification, generated migration checks, PostgreSQL 16 application of V1–V10, idempotence and invariants. No migration files were changed.
+
+### Exact changed files
+1. backend/src/main/java/com/classicstore/admin/category/AdminCategoryController.java (new)
+2. backend/src/main/java/com/classicstore/admin/category/AdminCategoryDtos.java (new)
+3. backend/src/main/java/com/classicstore/admin/category/AdminCategoryRepository.java (new)
+4. backend/src/main/java/com/classicstore/admin/category/AdminCategoryService.java (new)
+5. backend/src/main/java/com/classicstore/admin/security/AdminPermissionService.java (new)
+6. backend/src/main/java/com/classicstore/audit/AuditEventWriter.java (modified)
+7. backend/src/test/java/com/classicstore/admin/AdminCategoryConcurrencyIntegrationTest.java (new)
+8. backend/src/test/java/com/classicstore/admin/AdminCategoryIntegrationTest.java (new)
+9. backend/src/test/java/com/classicstore/catalog/CatalogIntegrationTest.java (modified)
+10. docs/api/openapi.yaml (modified)
+
+### R-01 handoff
+- Done: implementation and exact Head CI completed; 75 tests pass; Draft PR #41 opened; four PO overrides and final evidence recorded.
+- Remaining: PO review of full PR diff and decision whether to request changes or later authorize Ready/merge.
+- Waiting: PO review. PR must remain Draft; no merge, products, BE-018 or out-of-allowlist changes.
+- Next: stop after documentation update and provide PR link, exact Head SHA, CI run and full diff link.

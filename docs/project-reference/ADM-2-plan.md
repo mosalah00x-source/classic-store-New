@@ -391,3 +391,45 @@ No other file, dependency, workflow, migration, schema source, generated migrati
 BE-013 is the Categories delivery task. BE-014 products remain a later separately authorized slice. BE-009 remains the broader Admin API umbrella until the PO resolves its parent/child hierarchy. BE-017 is already Merged under ADM2-01 and is not part of this category task.
 
 Phase 1 is documentation-only and complete. Phase 2 is **not authorized**. Wait for the separate explicit PO instruction: ابدأ المرحلة 2. No implementation branch, code, migration or PR may be created before that instruction.
+
+
+## 8.9. 2026-12-27 implementation update — PO decisions and PR #41
+
+This section supersedes the Phase 2 authorization gate and any earlier statement in §8 that the category implementation has not started. The PO explicitly authorized Phase 2 in the 2026-12-27 instruction. The following four decisions override any conflicting wording elsewhere in §8:
+
+1. **PATCH presence and null semantics:** an omitted field is unchanged. Explicit `parentId: null` makes the category a root. Explicit `nameEn: null` clears the English name. Explicit null for `nameAr`, `slug`, or `sortOrder` returns HTTP 400.
+2. **Archived category updates:** an archived category may update `nameAr`, `nameEn`, `slug`, and `sortOrder`. A real change to `parentId` returns HTTP 409. Re-sending the same parent value does not change the parent.
+3. **Repeated lifecycle operation:** archiving an already archived category and restoring an already active category each return HTTP 409 and do not create a category mutation audit event.
+4. **Service-level authorization rejection:** rejection inside the service returns HTTP 403 and attempts `ADMIN_ACCESS_REJECTED` in an independent `REQUIRES_NEW` transaction, best-effort. Audit failure must not change the 403 response. EDITOR archive/restore rejection is covered by integration tests.
+
+### Implementation delivery
+
+- **PR:** [#41 — feat(admin): add category administration API](https://github.com/mosalah00x-source/classic-store-New/pull/41)
+- **State:** Open Draft PR. It has not been marked Ready and has not been merged.
+- **Branch:** `backend/adm-2-02-categories-admin`
+- **Base:** `BackendApp` at `ea458eee46d27a721d2866a501e0d5a934363e5f`; live ref comparison after implementation still showed this exact base.
+- **Final Head SHA:** `2a44780b234c2e2f16dfb273bc9b7cc21da353c5`.
+- **CI:** [Run #52116687345](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52116687345) completed `success` on that exact Head SHA. Jobs: `api-lint`, `verify migrations`, and `backend` all succeeded. Backend Maven verification reports 75 tests, 0 failures, 0 errors, 0 skipped; includes 15 category integration tests and 2 PostgreSQL concurrency tests.
+- The first CI attempt, Run #52116415745, failed during test compilation because a Java text block was incorrectly split around an interpolated UUID in the service-rejection audit assertion. The assertion was changed to use SQL bind parameters. Run #52116687345 is the successful rerun on the final Head SHA.
+- The migration verification job passed: migration lock/source checks, all V1–V10 migrations and PostgreSQL invariants passed. No migration file or V1–V10 source was changed in the PR.
+
+### Exact PR file list (10 files)
+
+1. `backend/src/main/java/com/classicstore/admin/category/AdminCategoryController.java` — new.
+2. `backend/src/main/java/com/classicstore/admin/category/AdminCategoryDtos.java` — new; rejects archive-state and unknown input fields, preserves missing/null PATCH semantics.
+3. `backend/src/main/java/com/classicstore/admin/category/AdminCategoryRepository.java` — new; category persistence and shared transaction-scoped advisory lock.
+4. `backend/src/main/java/com/classicstore/admin/category/AdminCategoryService.java` — new; DB-backed service permission calls, lifecycle/hierarchy rules, transaction and audit orchestration.
+5. `backend/src/main/java/com/classicstore/admin/security/AdminPermissionService.java` — new; DB-backed permission/ADMIN role checks and independent best-effort rejection audit.
+6. `backend/src/main/java/com/classicstore/audit/AuditEventWriter.java` — modified; atomic CATEGORY mutation audit writer.
+7. `backend/src/test/java/com/classicstore/admin/AdminCategoryConcurrencyIntegrationTest.java` — new; PostgreSQL concurrent create/archive and opposing reparent tests.
+8. `backend/src/test/java/com/classicstore/admin/AdminCategoryIntegrationTest.java` — new; role, PATCH, lifecycle, audit and rollback tests.
+9. `backend/src/test/java/com/classicstore/catalog/CatalogIntegrationTest.java` — modified; archived category storefront visibility while preserving product visibility and links.
+10. `docs/api/openapi.yaml` — modified; complete Admin category API contract.
+
+No other file changed. In particular: no `SecurityConfig.java` change was needed because the existing ADM2-01 admin matcher already gates the route boundary; no migration, dependency, workflow, product endpoint or product behavior change was made.
+
+### Current handoff
+
+- BE-013 is In progress and tracked by Draft PR #41; it is not Merged or Done.
+- BE-014 products remain outside this PR. BE-009 remains the broader Admin API umbrella pending the PO's parent/child hierarchy decision.
+- Review the PR diff and CI evidence. Do not mark Ready, merge, implement products, or start BE-018 without separate PO direction.

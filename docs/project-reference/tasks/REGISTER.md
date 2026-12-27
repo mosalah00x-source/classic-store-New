@@ -54,15 +54,17 @@ Only these statuses are permitted: Planned, In progress, In review, Merged, Done
 | BE-017 | First Admin bootstrap | One-time protected first-admin creation, forced password change; public signup CUSTOMER-only | Merged | [#40](https://github.com/mosalah00x-source/classic-store-New/pull/40) Merged | `ea458eee46d27a721d2866a501e0d5a934363e5f` | [Run #52111016778](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52111016778) — exact Merge-SHA push success; backend, api-lint, verify migrations all passed | Not required | [USER] Explicit merge authorization; merged via Create a merge commit only | Manual operator-command exercise remains; disable bootstrap flag after first use. Follow-ups: audit-volume rate limit in ADM2-05; revisit raw-path handling and deprecated AntPathRequestMatcher | [ADM-2-plan.md](../ADM-2-plan.md) — ADM2-01 merged | 2026-12-27 |
 | BE-018 | Refresh token rotation and reuse detection | Backend-persisted refresh-token family, atomic rotation, reuse detection and logout revocation; separate from ADM2-03 audit integration | Planned | — | — | — | Not required | Separate implementation authorization required | ADM2-01 token_version foundation; align with BE-012 without delegating backend lifecycle | [ADM-2-plan.md](../ADM-2-plan.md) — separate Backend task | 2026-12-22 |
 | BE-014 | ADM-5 | Product/variant/price management API | Planned | — | — | — | Not required | — | ADM-2 | [ADM-2-plan.md](../ADM-2-plan.md) — mapped to products slice in ADM2-04; proposal only | 2026-12-22 |
-| BE-013 | ADM-4 | Category management API and lifecycle rules (first Admin API slice) | Planned | — | — | — | Not required | [USER] Phase 1 decisions approved; Phase 2 still requires separate explicit authorization | ADM2-02 permission enforcement + ADM2-03 audit integration; ADM2-01 | [ADM-2-plan.md](../ADM-2-plan.md) — combined categories-first ADM2-02/ADM2-04 plan; implementation not started | 2026-12-27 |
+| BE-013 | ADM-4 | Category management API and lifecycle rules (first Admin API slice) | In progress | [#41](https://github.com/mosalah00x-source/classic-store-New/pull/41) — Draft | — | — (PR-head Run [#52116687345](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52116687345) success; not merge CI) | Not required | [USER] Phase 2 authorized with four explicit overrides; PR remains Draft | ADM2-02 permission enforcement + ADM2-03 audit integration; ADM2-01 | [ADM-2-plan.md](../ADM-2-plan.md) §8.9 — implementation and CI evidence | 2026-12-27 |
 | BE-012 | ADM-3 | Admin frontend shell and Next.js BFF session | Planned | — | — | — | Not required | — | ADM-1 | ADMIN-0 roadmap | 2026-11-23 |
 
-### ADM-2 category slice — planning status (2026-12-27)
+### ADM-2 category slice — implementation status (2026-12-27)
 
-- ADM2-02 permission enforcement is combined with the Categories-first slice of ADM2-04 for BE-013. Category read/create/update require CATEGORY_WRITE; archive/restore are ADMIN-only inside the service. Category mutation audit is part of the same atomic service transaction.
-- PO-approved archive semantics reuse V2 store.categories.is_active; no migration. Archived categories are hidden from public category APIs/projections, while otherwise-visible products remain visible.
-- BE-013 remains Planned until a separately authorized Phase 2 implementation begins. BE-009 remains the umbrella with its parent/child hierarchy open. BE-014 products remain future scope.
-- Phase 2 base/allowlist, API contract, concurrency and tests are in ADM-2-plan.md. No implementation branch/PR/code has been created. Required separate authorization: ابدأ المرحلة 2.
+- ADM2-02 permission enforcement is combined with the Categories-first slice of ADM2-04 for BE-013. Category read/create/update require DB-backed CATEGORY_WRITE; archive/restore are ADMIN-only inside the service.
+- PO-approved lifecycle semantics reuse V2 store.categories.is_active; no migration. The four additional PATCH/idempotency/service-rejection decisions are recorded in ADM-2-plan.md §8.9.
+- Category mutation audit is atomic with the mutation; service-level rejection audit is REQUIRES_NEW and best-effort.
+- BE-013 is In progress under Draft PR #41, Head 2a44780b234c2e2f16dfb273bc9b7cc21da353c5. PR-head CI Run #52116687345 passed all jobs; backend 75/75 tests passed. This is not merge CI.
+- BackendApp remains at the approved base SHA ea458eee46d27a721d2866a501e0d5a934363e5f. The PR changes exactly the ten paths in ADM-2-plan.md §8.9; no migration or product scope changed.
+- BE-009 remains the umbrella with parent/child hierarchy open. BE-014 products remain future scope. PR #41 remains Draft; no Ready or merge is authorized.
 
 ## Database (DB)
 

@@ -1,15 +1,19 @@
 # STATE — Classic Store
 
-## Current handoff — ADM2 category slice (2026-12-27)
+## Current handoff — ADM2 category implementation (2026-12-27)
 
-- Documentation Phase 1 is completed as a documentation-only update on docs/project-reference.
-- BackendApp was verified at exact merge SHA ea458eee46d27a721d2866a501e0d5a934363e5f before preparing the plan.
-- PO-approved semantics: is_active=false means archived; true means active/restored. No separate disabled state and no migration. New categories are active. Create/update reject is_active and isActive with 400. Parent archive with active children and child restore under archived parent return 409. Archive preserves product/category links.
-- Category read/create/update require DB-backed CATEGORY_WRITE; archive/restore are ADMIN-only inside the service. Permission checks are service-level and deny by default. Mutation and audit insertion are atomic.
-- Public APIs hide archived category rows and category metadata, but do not hide an otherwise-public product solely because one of its category associations is archived.
-- DB-010 scope is recorded in REGISTER; no separate detailed task specification file exists. Phase 2 must protect depth/cycle/archive invariants with a shared transaction-scoped PostgreSQL advisory lock and concurrency tests.
-- BE-013 is the Categories slice; BE-014 products remain later; BE-009 remains the umbrella pending hierarchy decision. BE-017 remains Merged, not Done, pending the manual bootstrap-command exercise.
-- Phase 2 is NOT authorized. No implementation branch, backend code, migration or PR has been created. Wait for the separate explicit instruction: ابدأ المرحلة 2.
+- **Phase 1:** documentation-only planning completed in commit 73b7a2129bcdef63f6fa1db574c0c79c138121b2.
+- **Phase 2:** implementation is in progress under Draft PR [#41](https://github.com/mosalah00x-source/classic-store-New/pull/41); no Ready transition or merge.
+- **Branch:** backend/adm-2-02-categories-admin.
+- **Base:** BackendApp exact SHA ea458eee46d27a721d2866a501e0d5a934363e5f. Live comparison confirmed BackendApp remains identical to that SHA.
+- **Final PR Head:** 2a44780b234c2e2f16dfb273bc9b7cc21da353c5.
+- **CI:** Run [52116687345](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52116687345) succeeded on the exact final Head. api-lint, verify migrations and backend all passed; backend reports 75 tests, 0 failures/errors/skips.
+- **Four PO overrides:** PATCH omission leaves a field unchanged; null parentId makes root, null nameEn clears, null nameAr/slug/sortOrder is 400. Archived category may edit nameAr/nameEn/slug/sortOrder but parentId changes are 409. Repeated archive/restore returns 409 without category mutation audit. Service-level permission rejection returns 403 and records ADMIN_ACCESS_REJECTED in independent best-effort transaction.
+- **Implementation:** category API, DB-backed service permissions, two-level hierarchy/lifecycle enforcement with shared transaction-scoped PostgreSQL advisory lock, atomic allowlisted category audit, storefront regressions and concurrency tests.
+- **Diff:** exactly 10 files listed in ADM-2-plan.md §8.9. No SecurityConfig change required; no migrations V1–V10, dependencies, workflow files, products or product behavior changed.
+- **BE-013:** In progress; PR #41 Draft. BE-014 products remain future scope; BE-009 remains umbrella pending PO hierarchy decision. BE-017 remains Merged, not Done, pending the manual bootstrap-command exercise.
+- **Next:** PO review of PR #41 diff and CI evidence. Do not mark Ready, merge, start products or BE-018 without separate approval.
+
 
 
 **Repository:** mosalah00x-source/classic-store-New
