@@ -186,6 +186,7 @@ class AdminCategoryIntegrationTest {
                         warehouse.id().toString(), null,
                         List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_WAREHOUSE"))));
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/admin/categories");
+        request.setServletPath("/api/v1/admin/categories");
         assertThatThrownBy(() -> service.list(request))
                 .isInstanceOf(BusinessException.class)
                 .satisfies(error -> assertThat(((BusinessException) error).getStatus().value()).isEqualTo(403));
