@@ -289,4 +289,14 @@
 - Production changes are allowed only if one of these tests reveals an actual defect, and only within the approved PR file allowlist. Do not weaken tests.
 - Non-blocking follow-up recorded separately as BE-019: assess/define URL-safe category slug rules if category slugs are used in storefront URLs. Current code accepts any non-empty slug including whitespace and slash; no slug behavior change is included in PR #41.
 - PR #41 remains Open / Draft. No Ready or Merge authorization. `BackendApp` must remain at `ea458eee46d27a721d2866a501e0d5a934363e5f`.
-- Test additions are committed to `backend/adm-2-02-categories-admin`; exact final Head and CI evidence are to be recorded after all required jobs finish.
+- Test additions are committed to `backend/adm-2-02-categories-admin`. Final Head `788e732cc0c3a9e48e357fe1f741b41eaf6e306c` passed exact-Head [Run #52125884483](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52125884483): all three jobs passed; backend 81/81 tests passed, including 20 category integration tests and 3 PostgreSQL concurrency tests. No production file changed.
+
+
+### Final test follow-up verification [GH]
+
+- Final PR #41 Head: `788e732cc0c3a9e48e357fe1f741b41eaf6e306c`.
+- Exact-Head CI [Run #52125884483](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52125884483): success. `api-lint`, `verify migrations`, and `backend` all passed.
+- Backend Maven verify: 81 tests, 0 failures, 0 errors, 0 skipped. `AdminCategoryIntegrationTest`: 20/20; `AdminCategoryConcurrencyIntegrationTest`: 3/3.
+- Deterministic lock test held the same advisory key through an independent connection and observed create, patch, archive, and restore waiting before lock release. The test uses the same key as the production transaction-scoped lock; no production implementation change was needed.
+- Two intermediate CI failures were test-only: a concurrency test assumed one valid operation ordering, and a follow-up assertion read local variables outside their scope. Both were corrected without weakening the invariant or changing production code.
+- PR #41 remains Open / Draft / not merged. BackendApp remains at `ea458eee46d27a721d2866a501e0d5a934363e5f`.
