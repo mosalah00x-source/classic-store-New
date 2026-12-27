@@ -1210,3 +1210,15 @@ Inspected `BackendApp` at exact HEAD `1d51a796445d3326be002ff16d65468cfe72ae83`:
 - **Remaining:** diagnostic query of actual audit rows for both login attempts; determine why successful login actor_ip does not match the explicit test address; fix AccessDeniedHandler so only administrative rejections are audited; rerun exact-Head CI.
 - **Waiting:** PO/diagnostic evidence; no code change made while audit row values remain unknown.
 - **Next:** run a diagnostic test that emits the relevant audit_events rows without relaxing assertions, then repair only after the observed values establish the cause. Keep PR #40 Draft.
+
+
+## 2026-12-27 — ADM2-01 PO review accepted; PR #40 Ready [USER][GH]
+
+- PO reviewed the complete PR #40 diff and authorized conversion to Ready only; no merge authorization was given.
+- Immediately before action, live GitHub refs matched the required values: PR Head `c1943fa3b9fd0100bf0ea8b0937085ec11a7cee4`; BackendApp `1d51a796445d3326be002ff16d65468cfe72ae83`. PR was Open / Draft / not merged.
+- Updated the PR description to replace stale initial-Head validation details with current implementation scope, review findings, exact-Head CI evidence and the four follow-up notes. Then marked PR #40 Ready. Final state: Open / Ready / not merged.
+- Exact-Head Run #52102918549 completed success on `c1943fa3b9fd0100bf0ea8b0937085ec11a7cee4`; backend, api-lint and verify migrations all succeeded. This result was checked directly in GitHub during this session.
+- PO review accepted the diff: 18 changed files within the ADM2-01 allowlist; V1–V9 unchanged; same `adminRequestMatcher` used for authorization and rejected-admin audit scoping; real encoded-path request test verifies 403 and audit row; warehouse customer-route denial does not produce admin-rejection audit; manual mock assertion/debug prints absent; IP assertions use `host(actor_ip)`.
+- Four follow-up notes recorded, not blockers: (1) rate-limit unauthenticated rejected-admin audit volume in ADM2-05; (2) disable `ADMIN_BOOTSTRAP_ENABLED` after first bootstrap and manually exercise the operator command once; (3) revisit raw-path checks in JWT filter during security hardening; (4) replace deprecated `AntPathRequestMatcher` in a separately scoped task.
+- No code was changed, no merge was performed, and no ADM2-02/ADM2-03/BE-018 work was started.
+- **R-01:** Done — review outcome, current Head/base, description update, Ready transition and exact-Head CI recorded. Remaining — PR review and separate PO merge decision. Waiting — review/merge authorization. Next — await review; merge only with explicit authorization and Create a merge commit.

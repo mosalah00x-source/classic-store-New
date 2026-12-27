@@ -2,8 +2,8 @@
 
 **Repository:** mosalah00x-source/classic-store-New
 **Branch:** docs/project-reference (canonical documentation branch; documentation-only updates are committed directly without a PR)
-**Last updated:** 2026-12-24
-**Task status snapshot:** DB-008 = `Merged` (not Done); DB-009 = `Merged` (not Done); BE-008 = `In progress`; BE-017 = `In progress`. `tasks/REGISTER.md` is the canonical task-status table.
+**Last updated:** 2026-12-27
+**Task status snapshot:** DB-008 = `Merged` (not Done); DB-009 = `Merged` (not Done); BE-008 = `In progress`; BE-017 = `In review`. `tasks/REGISTER.md` is the canonical task-status table.
 **Basis:** live GitHub review on 2026-12-01. PR #38 is merged to `BackendApp` at exact Merge SHA `e761928f34d3419b1b0ccf1dcc6267e00300dba8` (13:06:45 UTC); merge commit has two parents and pinned V8 source commit `ba3169f71dcf72924b3772221f2c4bcb18d1d76c` is an ancestor of the merge. Backend CI push Run #201 / [46652940802](https://github.com/mosalah00x-source/classic-store-New/actions/runs/46652940802) completed `success` on that exact Merge SHA. All three jobs (`verify migrations`, `api-lint`, `backend`) succeeded. The `verify migrations` log confirms `generate-migrations.py --check`, pinned V1–V7/V8 sources and all eight migration hashes, hash-tamper self-tests, clean V1–V8 on PostgreSQL 16 / Flyway 10.20.1, Flyway idempotence, migration invariants, and V1–V7-to-V8 upgrade with EDITOR absent before V8 and present after, followed by an idempotent rerun. The branch-retention gates are satisfied; PO may now delete `backend/adm-1-v8-editor-role`.
 
 > This file is the single entry point for every session. Read it first, then `tasks/REGISTER.md`, then the latest entry in `tasks/RECONCILIATION-LOG.md`. Do not duplicate REGISTER content here. Follow [WORKING-RULES.md](./WORKING-RULES.md), Rule R-01, for every unfinished-task handoff.
@@ -206,3 +206,33 @@
 - The warning at 12:41:27 occurred during `IdentityIntegrationTest.nonCustomerRoleCannotAccessCustomerAccountEndpoints`: a WAREHOUSE token requests `GET /api/v1/me`, receives the expected 403, and the current AccessDeniedHandler attempts to write `ADMIN_ACCESS_REJECTED`. This is an unrelated non-admin denial being audited.
 - The over-broad AccessDeniedHandler behavior was introduced by commit `0dd793e95f09830ecee98864d574b4fc37b640d5`, which removed the admin-path condition and made every 403 call `rejectedAdminAccess`. The 12:41:45 warning is associated with the explicit test `loginAndRejectedAccessRemainAvailableWhenAuditInsertFails`, which deliberately installs an audit-insert rejection trigger and verifies best-effort behavior.
 - No code or test file was changed during this diagnosis. PR #40 remains Draft. Next step is a diagnostic run that exposes the actual audit rows for the successful and failed login requests without weakening assertions; then fix the observed issue and scope rejection auditing to administrative rejections only.
+
+
+## 2026-12-27 — ADM2-01 review accepted; PR #40 Ready [USER][GH]
+
+### Exact refs and PR transition
+- Before action, PR #40 was Open / Draft / not merged; Head SHA was exactly `c1943fa3b9fd0100bf0ea8b0937085ec11a7cee4`, and `BackendApp` was exactly `1d51a796445d3326be002ff16d65468cfe72ae83`. Both matched the PO's required preconditions.
+- PO reviewed the full PR diff and authorized **Ready only**, explicitly withholding merge authorization.
+- PR description was refreshed to describe the current implementation, exact-Head CI, the review findings, and the four follow-up notes before the Ready transition.
+- PR #40 was then marked Ready for review. It remains Open, not merged. No merge action was performed.
+- PR: https://github.com/mosalah00x-source/classic-store-New/pull/40
+- Exact Head: `c1943fa3b9fd0100bf0ea8b0937085ec11a7cee4`; base BackendApp: `1d51a796445d3326be002ff16d65468cfe72ae83`.
+
+### Exact-Head CI evidence
+- Run #52102918549: https://github.com/mosalah00x-source/classic-store-New/actions/runs/52102918549 — completed `success` on exact Head `c1943fa3b9fd0100bf0ea8b0937085ec11a7cee4`.
+- Jobs `backend`, `api-lint`, and `verify migrations` all completed successfully. The exact commit check-runs also report success.
+- This is the CI result verified from GitHub during this session; the earlier Run #51071668445 on the older Head is historical and is not the current validation evidence.
+
+### PO review findings and follow-up notes
+- Review accepted the code diff: 18 changed files remain within the approved ADM2-01 allowlist; V1–V9 are unchanged; the shared `adminRequestMatcher` scopes both authorization and rejected-admin auditing; the real encoded-path request test asserts 403 and the matching audit row; the warehouse `/api/v1/me` denial does not create an admin-rejection event; manual mock assertion/debug output are absent; IP comparisons use `host(actor_ip)`.
+- Follow-up 1 — rejected-access audit volume: unauthenticated requests to `/api/v1/admin/**` can create append-only audit rows; consider rate limiting in ADM2-05.
+- Follow-up 2 — bootstrap operations: disable `ADMIN_BOOTSTRAP_ENABLED` after the first successful bootstrap; manually exercise the operator command once in the deployment procedure because the command itself is not covered by an execution test.
+- Follow-up 3 — JWT filter path handling: the filter still checks the raw path for non-admin token handling; the reviewed admin matcher rejects encoded admin paths, so the review found no bypass in the current boundary. Revisit during security hardening.
+- Follow-up 4 — matcher deprecation: `AntPathRequestMatcher` is deprecated in newer Spring Security versions; evaluate a supported replacement in a separately scoped maintenance/security task.
+- These are follow-up notes, not blockers to the Ready decision. No ADM2-02, ADM2-03 audit integration, BE-018, or merge work was performed.
+
+### R-01 handoff
+- **Done:** exact base/head preconditions verified; PR description refreshed; exact-Head CI verified; PO review outcome recorded; PR moved from Draft to Ready.
+- **Remaining:** independent review/approval and a separate explicit PO merge decision. If merged, use Create a merge commit only; Squash/Rebase are prohibited.
+- **Waiting:** PR review and separate merge authorization.
+- **Next:** wait for review. Do not merge or start another ADM-2 phase without separate authorization.
