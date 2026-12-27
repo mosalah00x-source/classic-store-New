@@ -218,7 +218,7 @@ class AdminCategoryConcurrencyIntegrationTest {
         assertMutationWaitsForAdvisoryLock(() ->
                 mvc.perform(patch("/api/v1/admin/categories/" + patchTarget)
                                 .header("Authorization", authorization).contentType(APPLICATION_JSON)
-                                .content("{\\"nameAr\\":\\"Patch under lock\\"}"))
+                                .content("{\"nameAr\":\"Patch under lock\"}"))
                         .andReturn().getResponse().getStatus(), 200);
 
         assertMutationWaitsForAdvisoryLock(() ->
