@@ -1346,3 +1346,27 @@ The PO explicitly authorized Phase 2 from plan commit 73b7a2129bcdef63f6fa1db574
 - Final exact-Head CI is [Run #52117713783](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52117713783), conclusion success. api-lint, verify migrations and backend all passed. Backend Maven verify: 75 tests, 0 failures, 0 errors, 0 skipped.
 - BackendApp remains at ea458eee46d27a721d2866a501e0d5a934363e5f. The PR still changes exactly the ten approved files; no migration, product or out-of-allowlist changes.
 - Previous PR Head 2a44780b234c2e2f16dfb273bc9b7cc21da353c5 and its Run #52116687345 are superseded for final delivery by this Head and Run.
+
+
+## 2026-12-27 — PR #41 review follow-up authorized [USER]
+
+### Review outcome and scope
+- PO completed a read-only review of the PR #41 diff and found no production-code defect in the reviewed authorization, transaction-scoped lock ordering/retention, audit rollback, PATCH semantics, or archive-state input rejection.
+- PO did not authorize Ready. The identified blocker was missing test coverage required by ADM-2-plan.md §8.7.
+- Explicit authorization: add tests only in `AdminCategoryIntegrationTest.java` and `AdminCategoryConcurrencyIntegrationTest.java` for:
+  1. 404 on missing category get/patch/archive/restore and missing parent.
+  2. 400 for malformed ID and malformed JSON.
+  3. 409 for self-parent.
+  4. 409 when moving a root with children under another root.
+  5. Deterministic lock proof by holding the same advisory key from an independent connection and proving create, patch, archive and restore wait for release.
+  6. Exact seven-key before_data and after_data allowlists.
+- If a new test exposes an actual production defect, report it and repair only within the approved allowlist. Do not weaken any test.
+- PR #41 remains Open / Draft; no Ready or Merge authorization.
+
+### Separate slug follow-up
+- Current implementation accepts any non-empty slug, including whitespace and `/`. Recorded BE-019 as a separate planned task to define URL-safe category slug rules if slugs are used in storefront URLs. This is non-blocking and is not part of PR #41.
+
+### R-01 handoff
+- Done: PO authorization recorded; only the two approved test files changed so far; CI and final Head evidence pending.
+- Remaining: verify all new tests on the exact final Head, inspect any failures without weakening assertions, record final CI evidence, and reconcile documentation.
+- Waiting: exact-Head CI completion. Keep PR #41 Draft; do not merge or touch products/BE-018.
