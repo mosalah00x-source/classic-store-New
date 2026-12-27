@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,10 +20,12 @@ import java.util.UUID;
 public class AuditEventWriter {
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
+    private final RequestMatcher adminRequestMatcher;
 
-    public AuditEventWriter(JdbcTemplate jdbc, ObjectMapper mapper) {
+    public AuditEventWriter(JdbcTemplate jdbc, ObjectMapper mapper, RequestMatcher adminRequestMatcher) {
         this.jdbc = jdbc;
         this.mapper = mapper;
+        this.adminRequestMatcher = adminRequestMatcher;
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -39,6 +42,9 @@ public class AuditEventWriter {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void rejectedAdminAccess(HttpServletRequest request) {
+        if (!adminRequestMatcher.matches(request)) {
+            return;
+        }
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         UUID actorId = null;
         String actorRole = null;

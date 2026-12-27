@@ -22,6 +22,8 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import java.util.Map;
 import java.util.Arrays;
 import java.util.List;
@@ -34,10 +36,11 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
  private static final Logger log=LoggerFactory.getLogger(SecurityConfig.class);
  @Bean PasswordEncoder passwordEncoder(){ return new BCryptPasswordEncoder(12); }
+ @Bean RequestMatcher adminRequestMatcher(){ return new AntPathRequestMatcher("/api/v1/admin/**"); }
  @Bean SecurityFilterChain securityFilterChain(HttpSecurity http,ObjectMapper mapper,
-   CorrelationIdFilter correlationIdFilter,JwtAuthenticationFilter jwtFilter,CorsConfigurationSource corsConfigurationSource,AuditEventWriter audit)throws Exception {
+   CorrelationIdFilter correlationIdFilter,JwtAuthenticationFilter jwtFilter,CorsConfigurationSource corsConfigurationSource,AuditEventWriter audit,RequestMatcher adminRequestMatcher)throws Exception {
   AuthenticationEntryPoint entry=(request,response,ex)->{
-   if(request.getAttribute("identity.adminRejection") != null)try{audit.rejectedAdminAccess(request);}catch(Exception ignored){log.warn("Audit write failed for rejected administrative access");}
+   try{audit.rejectedAdminAccess(request);}catch(Exception ignored){log.warn("Audit write failed for rejected administrative access");}
    boolean invalid=Boolean.TRUE.equals(request.getAttribute("identity.invalidToken"));
    write(mapper,response,HttpStatus.UNAUTHORIZED,invalid
     ? new ApiError("INVALID_TOKEN","رمز الدخول غير صالح أو منتهٍ","Invalid or expired token",traceId(request),Map.of())
@@ -49,7 +52,7 @@ public class SecurityConfig {
    .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
    .authorizeHttpRequests(a->a
     .requestMatchers(request -> "MUST_CHANGE_PASSWORD".equals(request.getAttribute("identity.adminRejection"))).denyAll()
-    .requestMatchers("/api/v1/admin/**").hasAnyRole("ADMIN","EDITOR")
+    .requestMatchers(adminRequestMatcher).hasAnyRole("ADMIN","EDITOR")
     .requestMatchers("/actuator/health").permitAll()
     .requestMatchers("/api/v1/auth/register","/api/v1/auth/login","/api/v1/auth/refresh",
       "/api/v1/auth/password/forgot","/api/v1/auth/password/reset").permitAll()

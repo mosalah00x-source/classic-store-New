@@ -120,9 +120,32 @@ class AdminSecurityIntegrationTest {
     @Test
     void encodedAdminPathCannotBypassForcedPasswordChange() throws Exception {
         UserRecord admin = createUser("ADMIN", true, true, 0, PASSWORD);
-        mvc.perform(get(URI.create("/api/v1/%61dmin/__test/security-probe"))
+        URI encodedAdminPath = URI.create("/api/v1/%61dmin/__test/security-probe");
+
+        mvc.perform(get(encodedAdminPath)
                         .header("Authorization", "Bearer " + token(admin, "access")))
                 .andExpect(status().isForbidden());
+
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM store.audit_events
+                WHERE action='ADMIN_ACCESS_REJECTED'
+                  AND actor_user_id=?
+                  AND metadata->>'path'=?
+                """, Integer.class, admin.id(), encodedAdminPath.getRawPath())).isEqualTo(1);
+    }
+
+    @Test
+    void warehouseForbiddenFromCustomerRouteDoesNotAuditAdminRejection() throws Exception {
+        UserRecord warehouse = createUser("WAREHOUSE", true, false, 0, PASSWORD);
+
+        mvc.perform(get("/api/v1/me")
+                        .header("Authorization", "Bearer " + token(warehouse, "access")))
+                .andExpect(status().isForbidden());
+
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM store.audit_events
+                WHERE action='ADMIN_ACCESS_REJECTED' AND actor_user_id=?
+                """, Integer.class, warehouse.id())).isZero();
     }
 
     @Test
@@ -222,7 +245,7 @@ class AdminSecurityIntegrationTest {
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM store.audit_events
                 WHERE action='LOGIN_SUCCESS' AND actor_user_id IS NOT NULL
-                  AND actor_ip::text='192.0.2.44'
+                  AND host(actor_ip)='192.0.2.44'
                 """, Integer.class)).isGreaterThan(0);
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM store.audit_events
@@ -233,7 +256,7 @@ class AdminSecurityIntegrationTest {
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM store.audit_events
                 WHERE action='LOGIN_FAILURE' AND actor_user_id IS NULL
-                  AND actor_ip::text='192.0.2.45' AND metadata::text NOT LIKE ?
+                  AND host(actor_ip)='192.0.2.45' AND metadata::text NOT LIKE ?
                 """, Integer.class, "%" + unknown + "%")).isGreaterThan(0);
     }
 
