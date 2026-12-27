@@ -80,6 +80,27 @@ public class AuditEventWriter {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
+    public void categoryMutation(UUID actorId, String actorRole, String action,
+                                 UUID categoryId, String correlationId,
+                                 Map<String, Object> beforeData,
+                                 Map<String, Object> afterData) {
+        try {
+            jdbc.update("""
+                    INSERT INTO store.audit_events
+                        (actor_user_id, actor_role, action, entity_type, entity_id,
+                         correlation_id, before_data, after_data, metadata)
+                    VALUES (?, CAST(? AS store.user_role), ?, 'CATEGORY', ?, ?,
+                            CAST(? AS jsonb), CAST(? AS jsonb), '{}'::jsonb)
+                    """,
+                    actorId, actorRole, action, categoryId.toString(), correlationId,
+                    beforeData == null ? null : mapper.writeValueAsString(beforeData),
+                    afterData == null ? null : mapper.writeValueAsString(afterData));
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("Could not serialize allowlisted category audit data", e);
+        }
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
     public void bootstrapSuccess(UserRecord user) {
         insert(user.id(), user.role(), null, "ADMIN_BOOTSTRAP_SUCCESS", "USER",
                 user.id().toString(), null, Map.of());
