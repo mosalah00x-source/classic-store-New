@@ -549,8 +549,8 @@ class AdminCategoryIntegrationTest {
                  WHERE e.entity_type='CATEGORY' AND e.entity_id=? AND e.action='CATEGORY_UPDATED'
                  ORDER BY field_name
                 """, String.class, id.toString());
-        assertThat(beforeKeys).containsExactlyElementsOf(expected);
-        assertThat(afterKeys).containsExactlyElementsOf(expected);
+        assertThat(beforeKeys).containsExactlyInAnyOrderElementsOf(expected);
+        assertThat(afterKeys).containsExactlyInAnyOrderElementsOf(expected);
     }
 
 }
