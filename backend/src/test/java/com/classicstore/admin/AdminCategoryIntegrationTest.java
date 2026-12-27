@@ -101,6 +101,10 @@ class AdminCategoryIntegrationTest {
         UserRecord editor = user("EDITOR");
         UUID id = createId(admin, "تصنيف إداري", "admin-category-" + UUID.randomUUID());
 
+        mvc.perform(get("/api/v1/admin/categories").header("Authorization", bearer(admin)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id == '" + id + "')]").isArray());
+        mvc.perform(get("/api/v1/admin/categories/" + id).header("Authorization", bearer(admin)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.toString()));
         mvc.perform(get("/api/v1/admin/categories").header("Authorization", bearer(editor)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[?(@.id == '" + id + "')]").isArray());
         mvc.perform(get("/api/v1/admin/categories/" + id).header("Authorization", bearer(editor)))
@@ -153,6 +157,8 @@ class AdminCategoryIntegrationTest {
         UserRecord admin = user("ADMIN");
         UserRecord customer = user("CUSTOMER");
         UserRecord warehouse = user("WAREHOUSE");
+        UserRecord operations = user("OPERATIONS");
+        UserRecord support = user("SUPPORT");
         UUID id = createId(admin, "موجود", "role-write-" + UUID.randomUUID());
         mvc.perform(post("/api/v1/admin/categories").header("Authorization", bearer(customer))
                         .contentType(APPLICATION_JSON)
@@ -161,14 +167,34 @@ class AdminCategoryIntegrationTest {
         mvc.perform(patch("/api/v1/admin/categories/" + id).header("Authorization", bearer(warehouse))
                         .contentType(APPLICATION_JSON).content("{\"nameAr\":\"مرفوض\"}"))
                 .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/admin/categories").header("Authorization", bearer(operations))
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"nameAr\":\"مرفوض\",\"slug\":\"operations-" + UUID.randomUUID() + "\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch("/api/v1/admin/categories/" + id).header("Authorization", bearer(support))
+                        .contentType(APPLICATION_JSON).content("{\"nameAr\":\"مرفوض\"}"))
+                .andExpect(status().isForbidden());
         assertThat(jdbc.queryForObject("SELECT name_ar FROM store.categories WHERE id=?",
                 String.class, id)).isEqualTo("موجود");
     }
 
     @Test
-    void directServiceInvocationWithoutAuthenticatedActorIsDenied() {
-        SecurityContextHolder.clearContext();
+    void directServiceInvocationWithoutValidDatabasePermissionIsDenied() {
+        UserRecord warehouse = user("WAREHOUSE");
+        SecurityContextHolder.getContext().setAuthentication(
+                new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                        warehouse.id().toString(), null,
+                        List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_WAREHOUSE"))));
         MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/admin/categories");
+        assertThatThrownBy(() -> service.list(request))
+                .isInstanceOf(BusinessException.class)
+                .satisfies(error -> assertThat(((BusinessException) error).getStatus().value()).isEqualTo(403));
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM store.audit_events
+                 WHERE action='ADMIN_ACCESS_REJECTED' AND actor_user_id=?
+                   AND entity_id='/api/v1/admin/categories'
+                """, Integer.class, warehouse.id())).isEqualTo(1);
+        SecurityContextHolder.clearContext();
         assertThatThrownBy(() -> service.list(request))
                 .isInstanceOf(BusinessException.class)
                 .satisfies(error -> assertThat(((BusinessException) error).getStatus().value()).isEqualTo(403));
