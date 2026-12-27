@@ -1,6 +1,6 @@
 # ADM-2 — Admin Authentication, Authorization, Audit and APIs
 
-- **Status:** Phase 1 documentation-only scope approved and recorded; Phase 2 category implementation is **not authorized yet**.
+- **Status:** Phase 1 documentation-only planning is complete; Phase 2 category implementation is in progress under Draft PR #41. Do not mark Ready or merge.
 - **Canonical branch:** `docs/project-reference`
 - **Backend source inspected:** `BackendApp` at merge commit `ea458eee46d27a721d2866a501e0d5a934363e5f` (2026-12-27).
 - **Related plan:** [ADM-1-plan.md](./ADM-1-plan.md), especially §§4–9 and §7.
@@ -390,7 +390,7 @@ No other file, dependency, workflow, migration, schema source, generated migrati
 
 BE-013 is the Categories delivery task. BE-014 products remain a later separately authorized slice. BE-009 remains the broader Admin API umbrella until the PO resolves its parent/child hierarchy. BE-017 is already Merged under ADM2-01 and is not part of this category task.
 
-Phase 1 is documentation-only and complete. Phase 2 is **not authorized**. Wait for the separate explicit PO instruction: ابدأ المرحلة 2. No implementation branch, code, migration or PR may be created before that instruction.
+At the time this Phase 1 plan was first recorded, Phase 2 had not yet been authorized. The PO subsequently authorized Phase 2 on 2026-12-27; see §8.9 for the implementation, final Head, CI evidence and current Draft PR state.
 
 
 ## 8.9. 2026-12-27 implementation update — PO decisions and PR #41
