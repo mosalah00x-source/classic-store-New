@@ -408,8 +408,8 @@ This section supersedes the Phase 2 authorization gate and any earlier statement
 - **State:** Open Draft PR. It has not been marked Ready and has not been merged.
 - **Branch:** `backend/adm-2-02-categories-admin`
 - **Base:** `BackendApp` at `ea458eee46d27a721d2866a501e0d5a934363e5f`; live ref comparison after implementation still showed this exact base.
-- **Final Head SHA:** `860ef559127f093fec4c72c702b69bbfe5cc609c`.
-- **CI:** [Run #52117713783](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52117713783) completed `success` on the exact final Head SHA. Jobs: `api-lint`, `verify migrations`, and `backend` all succeeded. Backend Maven verification reports 75 tests, 0 failures, 0 errors, 0 skipped; includes 15 category integration tests and 2 PostgreSQL concurrency tests.
+- **Final Head SHA:** `788e732cc0c3a9e48e357fe1f741b41eaf6e306c` (after PO-requested test follow-up).
+- **CI:** [Run #52125884483](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52125884483) completed `success` on exact final Head `788e732cc0c3a9e48e357fe1f741b41eaf6e306c`. `api-lint`, `verify migrations`, and `backend` all succeeded. Backend Maven verify: 81 tests, 0 failures, 0 errors, 0 skipped; `AdminCategoryIntegrationTest` 20/20 and `AdminCategoryConcurrencyIntegrationTest` 3/3.
 - Earlier CI failures were fixed within the allowlist: Run #52116415745 failed test compilation because a Java text block was split around an interpolated UUID; SQL bind parameters replaced interpolation. Run #52117386256 then failed the direct-service rejection audit assertion because the MockHttpServletRequest fixture had no servletPath, so the existing RequestMatcher correctly did not match; the test now sets the servletPath. Run #52117713783 is the successful final rerun on the exact final Head SHA.
 - The migration verification job passed: migration lock/source checks, all V1–V10 migrations and PostgreSQL invariants passed. No migration file or V1–V10 source was changed in the PR.
 
@@ -450,3 +450,10 @@ Required additions:
 The original simultaneous-operation tests remain; no assertion may be weakened. PR #41 must remain Open / Draft. No Ready or Merge action is authorized.
 
 **Separate non-blocking follow-up:** the current slug validation accepts any non-empty string, including whitespace and `/`. If category slugs are used as storefront URL segments, define a URL-safe slug contract and validation/normalization in a separate task. This is not part of PR #41 and no slug behavior is changed here.
+
+
+### Test-follow-up CI diagnosis
+
+- Run #52125220361 and Run #52125384169 failed on intermediate Heads because the pre-existing concurrent child-create/parent-archive test asserted only one serialization order. The observed `[409, 200]` outcome is also valid: archive wins, then child creation is rejected. The test was corrected to assert only the two valid serialized outcomes and verify the matching final database state; no production code or invariant was weakened.
+- Run #52125615206 failed test compilation because the captured status variables were declared inside the `try` block but read after it. Their declarations were moved before the block; no production code changed.
+- Final exact-Head Run #52125884483 passed all jobs and all 81 backend tests.
