@@ -53,6 +53,53 @@ class CatalogIntegrationTest {
     }
 
     @Test
+    void archivedCategoryIsHiddenButItsOtherwisePublicProductRemainsVisible() throws Exception {
+        String marker = "archived-category-" + UUID.randomUUID();
+        UUID archivedCategory = category("archived-" + UUID.randomUUID(), true);
+        UUID activeCategory = category("active-" + UUID.randomUUID(), true);
+        UUID productId = product("منتج بتصنيف مؤرشف", "Product with archived category",
+                "archived-category-product-" + UUID.randomUUID(), "ACTIVE", null, Instant.now());
+        variant(productId, "ARCHIVED-CATEGORY-SKU-" + UUID.randomUUID(), "125.00", true, "{}");
+        associate(productId, archivedCategory);
+        associate(productId, activeCategory);
+        String slug = slug(productId);
+
+        jdbc.update("UPDATE store.categories SET is_active=false WHERE id=?", archivedCategory);
+
+        String categoriesBody = mvc.perform(get("/api/v1/categories"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        JsonNode publicCategories = json.readTree(categoriesBody);
+        assertThat(publicCategories.findValuesAsText("id")).doesNotContain(archivedCategory.toString());
+
+        String listBody = mvc.perform(get("/api/v1/products").param("q", "Product with archived category"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        JsonNode productList = json.readTree(listBody);
+        JsonNode summary = null;
+        for (JsonNode item : productList.get("content")) {
+            if (productId.toString().equals(item.get("id").asText())) summary = item;
+        }
+        assertThat(summary).isNotNull();
+        assertThat(summary.get("categories").findValuesAsText("id"))
+                .containsExactly(activeCategory.toString())
+                .doesNotContain(archivedCategory.toString());
+
+        String detailBody = mvc.perform(get("/api/v1/products/" + slug))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        JsonNode detail = json.readTree(detailBody);
+        assertThat(detail.get("id").asText()).isEqualTo(productId.toString());
+        assertThat(detail.get("categories").findValuesAsText("id"))
+                .containsExactly(activeCategory.toString())
+                .doesNotContain(archivedCategory.toString());
+
+        mvc.perform(get("/api/v1/products").param("categoryId", archivedCategory.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content").isEmpty());
+        assertThat(jdbc.queryForObject("""
+                SELECT count(*) FROM store.product_categories
+                 WHERE product_id=? AND category_id IN (?, ?)
+                """, Integer.class, productId, archivedCategory, activeCategory)).isEqualTo(2);
+    }
+
+    @Test
     void activeVariantsAloneDeterminePriceAndDetail() throws Exception {
         UUID withVariants = product("حذاء", "Shoe", "shoe-" + UUID.randomUUID(), "ACTIVE", null, Instant.now());
         variant(withVariants, "SHOE-ACTIVE-" + UUID.randomUUID(), "950.00", true, "{}");

@@ -2179,52 +2179,196 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
   "/admin/categories":
+    get:
+      operationId: getAdminCategories
+      tags: ["Catalog Admin"]
+      summary: "List administrative categories"
+      description: "Returns active and archived categories, ordered by sortOrder then id. Requires CATEGORY_WRITE (ADMIN or EDITOR)."
+      security:
+        - bearerAuth: []
+      x-auth-requirement: "CATEGORY_WRITE (ADMIN/EDITOR)"
+      responses:
+        '200':
+          description: Category list.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategoryList'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
     post:
       operationId: postAdminCategories
       tags: ["Catalog Admin"]
-      summary: "POST /admin/categories"
-      description: "SRS section 9 operation 40. Auth: ADMIN (مشتقة، FR-CAT-02). Unspecified fields are not invented."
+      summary: "Create an administrative category"
+      description: "Creates a category in the active state. is_active and isActive are rejected. Requires CATEGORY_WRITE (ADMIN or EDITOR)."
       security:
         - bearerAuth: []
-      x-auth-requirement: "ADMIN (مشتقة، FR-CAT-02)"
+      x-auth-requirement: "CATEGORY_WRITE (ADMIN/EDITOR)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCategoryCreateRequest'
+      responses:
+        '201':
+          description: Category created and audited.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategoryResponse'
+        '400':
+          $ref: '#/components/responses/VALIDATION_ERROR'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+  "/admin/categories/{id}":
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getAdminCategoryById
+      tags: ["Catalog Admin"]
+      summary: "Get an administrative category"
+      description: "Returns one active or archived category. Requires CATEGORY_WRITE (ADMIN or EDITOR)."
+      security:
+        - bearerAuth: []
+      x-auth-requirement: "CATEGORY_WRITE (ADMIN/EDITOR)"
       responses:
         '200':
-          description: Successful response; detailed fields only where defined by SRS.
+          description: Category detail.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategoryResponse'
         '400':
-          description: HTTP 400 response.
-          x-error-codes: [VALIDATION_ERROR]
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/VALIDATION_ERROR'
         '401':
-          description: HTTP 401 response.
-          x-error-codes: [UNAUTHENTICATED, INVALID_TOKEN]
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/UNAUTHENTICATED'
         '403':
-          description: HTTP 403 response.
-          x-error-codes: [FORBIDDEN]
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/FORBIDDEN'
         '404':
-          description: HTTP 404 response.
-          x-error-codes: [NOT_FOUND]
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/NOT_FOUND'
         '500':
-          description: HTTP 500 response.
-          x-error-codes: [INTERNAL_ERROR]
+          $ref: '#/components/responses/INTERNAL_ERROR'
+    patch:
+      operationId: patchAdminCategoryById
+      tags: ["Catalog Admin"]
+      summary: "Partially update an administrative category"
+      description: "Missing fields are unchanged. Explicit null clears nameEn and makes parentId a root. Null nameAr, slug or sortOrder is invalid. Archived categories may change nameAr, nameEn, slug and sortOrder, but cannot be reparented. is_active and isActive are rejected. Requires CATEGORY_WRITE (ADMIN or EDITOR)."
+      security:
+        - bearerAuth: []
+      x-auth-requirement: "CATEGORY_WRITE (ADMIN/EDITOR)"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminCategoryPatchRequest'
+      responses:
+        '200':
+          description: Category updated and audited when values changed.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Error'
+                $ref: '#/components/schemas/AdminCategoryResponse'
+        '400':
+          $ref: '#/components/responses/VALIDATION_ERROR'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+  "/admin/categories/{id}/archive":
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: archiveAdminCategory
+      tags: ["Catalog Admin"]
+      summary: "Archive a category"
+      description: "Sets is_active=false. Requires ADMIN. An already archived category or a category with active children returns 409. Rejected operations do not create a category mutation audit event."
+      security:
+        - bearerAuth: []
+      x-auth-requirement: "ADMIN"
+      responses:
+        '200':
+          description: Category archived and audited.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategoryResponse'
+        '400':
+          $ref: '#/components/responses/VALIDATION_ERROR'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
+  "/admin/categories/{id}/restore":
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    post:
+      operationId: restoreAdminCategory
+      tags: ["Catalog Admin"]
+      summary: "Restore a category"
+      description: "Sets is_active=true. Requires ADMIN. An already active category or a child whose parent is archived returns 409. Rejected operations do not create a category mutation audit event."
+      security:
+        - bearerAuth: []
+      x-auth-requirement: "ADMIN"
+      responses:
+        '200':
+          description: Category restored and audited.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategoryResponse'
+        '400':
+          $ref: '#/components/responses/VALIDATION_ERROR'
+        '401':
+          $ref: '#/components/responses/UNAUTHENTICATED'
+        '403':
+          $ref: '#/components/responses/FORBIDDEN'
+        '404':
+          $ref: '#/components/responses/NOT_FOUND'
+        '409':
+          $ref: '#/components/responses/CONFLICT'
+        '500':
+          $ref: '#/components/responses/INTERNAL_ERROR'
   "/admin/coupons":
     get:
       operationId: getAdminCoupons
@@ -4242,6 +4386,78 @@ components:
         provider:
           type: string
       description: Detailed provider fields are unresolved under OPEN-01.
+    AdminCategoryCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [nameAr, slug]
+      properties:
+        nameAr:
+          type: string
+          minLength: 1
+        nameEn:
+          type: [string, "null"]
+        slug:
+          type: string
+          minLength: 1
+        parentId:
+          oneOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        sortOrder:
+          type: integer
+          default: 0
+      description: New categories are active. is_active and isActive are not accepted.
+    AdminCategoryPatchRequest:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        nameAr:
+          type: string
+          minLength: 1
+        nameEn:
+          type: [string, "null"]
+        slug:
+          type: string
+          minLength: 1
+        parentId:
+          oneOf:
+            - type: string
+              format: uuid
+            - type: "null"
+          description: Explicit null makes the category a root; omission leaves parentId unchanged.
+        sortOrder:
+          type: integer
+      description: Missing fields are unchanged. Explicit null is allowed only for nameEn and parentId. is_active and isActive are rejected.
+    AdminCategoryResponse:
+      type: object
+      additionalProperties: false
+      required: [id, parentId, nameAr, nameEn, slug, sortOrder, isActive]
+      properties:
+        id:
+          type: string
+          format: uuid
+        parentId:
+          oneOf:
+            - type: string
+              format: uuid
+            - type: "null"
+        nameAr:
+          type: string
+        nameEn:
+          type: [string, "null"]
+        slug:
+          type: string
+        sortOrder:
+          type: integer
+        isActive:
+          type: boolean
+    AdminCategoryList:
+      type: array
+      items:
+        $ref: '#/components/schemas/AdminCategoryResponse'
+
   responses:
     VALIDATION_ERROR:
       description: "بيانات الإدخال غير صحيحة"
