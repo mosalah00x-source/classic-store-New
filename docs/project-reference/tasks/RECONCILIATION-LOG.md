@@ -1420,3 +1420,32 @@ The PO explicitly authorized Phase 2 from plan commit 73b7a2129bcdef63f6fa1db574
 - **Remaining:** independent PR review and a separate explicit PO merge decision. If authorized, merge commit only.
 - **Waiting:** PR review / PO merge authorization.
 - **Next:** stop and await PO direction. Do not merge without separate authorization.
+
+
+## 2026-12-28 — PR #41 merged; exact Merge-SHA CI passed [USER][GH]
+
+### Merge verification
+- PR #41: https://github.com/mosalah00x-source/classic-store-New/pull/41.
+- Final PR Head: `788e732cc0c3a9e48e357fe1f741b41eaf6e306c`.
+- Merge commit: `531d7af81742a239482103f1a24593df06b01172`; the Merge commit is on `BackendApp`.
+- Merge method: Merge commit (GitHub merge commit message identifies PR #41); no squash/rebase.
+
+### Exact Merge-SHA CI
+- Run #52271835654: https://github.com/mosalah00x-source/classic-store-New/actions/runs/52271835654.
+- Event: push; branch: `BackendApp`; exact SHA: `531d7af81742a239482103f1a24593df06b01172`.
+- Workflow completed `success`.
+- Jobs: `backend` success; `api-lint` success; `verify migrations` success.
+- The backend job's `Verify backend` step completed successfully. Migration verification and API lint also completed successfully.
+
+### Status and scope
+- PR #41 / BE-013 is merged. The merged implementation delivers the Admin Categories API, DB-backed service permissions, category hierarchy/lifecycle rules, audit behavior, OpenAPI contract, storefront regression coverage and deterministic concurrency tests.
+- The PR changed exactly the ten approved files. No migration V1–V10 or product work was included.
+- BE-019 remains a separate planned, non-blocking slug-contract follow-up. Products (BE-014) and BE-018 remain not started.
+- BE-017 remains Merged, not Done, pending the manual bootstrap-command exercise and disabling the bootstrap flag after first use.
+
+### Documentation reconciliation and R-01 handoff
+- Updated only `docs/project-reference/STATE.md`, `docs/project-reference/tasks/REGISTER.md`, and this log on `docs/project-reference`.
+- Done: verified exact Merge-SHA CI success across all three jobs; recorded PR #41 merge SHA and CI evidence; updated BE-013 status.
+- Remaining: BE-017 manual operational bootstrap exercise and other separately tracked planned work.
+- Waiting: no pending CI gate for PR #41.
+- Next: stop. No product work, BE-018 work, branch deletion, or additional implementation was performed.
