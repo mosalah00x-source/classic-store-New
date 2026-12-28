@@ -1,18 +1,18 @@
 # STATE — Classic Store
 
-## Current handoff — ADM2 category implementation (2026-12-27)
+## Current handoff — ADM2 category implementation (2026-12-28)
 
-- **Phase 1:** documentation-only planning completed in commit 73b7a2129bcdef63f6fa1db574c0c79c138121b2.
-- **Phase 2:** implementation is in progress under Draft PR [#41](https://github.com/mosalah00x-source/classic-store-New/pull/41); no Ready transition or merge.
-- **Branch:** backend/adm-2-02-categories-admin.
-- **Base:** BackendApp exact SHA ea458eee46d27a721d2866a501e0d5a934363e5f. Live comparison confirmed BackendApp remains identical to that SHA.
-- **Final PR Head:** 860ef559127f093fec4c72c702b69bbfe5cc609c.
-- **CI:** Run [52117713783](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52117713783) succeeded on the exact final Head. api-lint, verify migrations and backend all passed; backend reports 75 tests, 0 failures/errors/skips.
-- **Four PO overrides:** PATCH omission leaves a field unchanged; null parentId makes root, null nameEn clears, null nameAr/slug/sortOrder is 400. Archived category may edit nameAr/nameEn/slug/sortOrder but parentId changes are 409. Repeated archive/restore returns 409 without category mutation audit. Service-level permission rejection returns 403 and records ADMIN_ACCESS_REJECTED in independent best-effort transaction.
-- **Implementation:** category API, DB-backed service permissions, two-level hierarchy/lifecycle enforcement with shared transaction-scoped PostgreSQL advisory lock, atomic allowlisted category audit, storefront regressions and concurrency tests.
-- **Diff:** exactly 10 files listed in ADM-2-plan.md §8.9. No SecurityConfig change required; no migrations V1–V10, dependencies, workflow files, products or product behavior changed.
-- **BE-013:** In progress; PR #41 Draft. BE-014 products remain future scope; BE-009 remains umbrella pending PO hierarchy decision. BE-017 remains Merged, not Done, pending the manual bootstrap-command exercise.
-- **Next:** PO review of PR #41 diff and CI evidence. Do not mark Ready, merge, start products or BE-018 without separate approval.
+- **Phase 1:** documentation-only planning completed.
+- **Phase 2:** PR [#41](https://github.com/mosalah00x-source/classic-store-New/pull/41) is **Open / Ready / not merged**.
+- **Branch:** `backend/adm-2-02-categories-admin`.
+- **Base:** `BackendApp` exact SHA `ea458eee46d27a721d2866a501e0d5a934363e5f`; live ref was verified at this SHA before the Ready transition.
+- **Final PR Head:** `788e732cc0c3a9e48e357fe1f741b41eaf6e306c`; live PR Head matched before the Ready transition.
+- **CI:** exact-Head Run [#52125884483](https://github.com/mosalah00x-source/classic-store-New/actions/runs/52125884483) succeeded. `backend`, `api-lint`, and `verify migrations` all passed; backend Maven verify reported 81 tests, 0 failures, 0 errors, 0 skipped.
+- **PO-approved semantics:** PATCH omission leaves a field unchanged; null `parentId` makes root and null `nameEn` clears it; null `nameAr`, `slug`, or `sortOrder` returns 400. Archived categories may edit the four non-parent fields; changing `parentId` returns 409. Repeated archive/restore returns 409 without a category mutation audit event. Service-level permission rejection returns 403 and attempts best-effort `ADMIN_ACCESS_REJECTED` in an independent transaction.
+- **Implementation and tests:** category API, DB-backed service permissions, two-level hierarchy/lifecycle enforcement with a shared transaction-scoped PostgreSQL advisory lock, atomic allowlisted category audit, storefront regressions, HTTP/audit tests, and deterministic lock/concurrency tests. Backend test coverage includes 20 category integration tests and 3 PostgreSQL concurrency tests.
+- **Diff:** exactly 10 approved files. No migration V1–V10, dependency, workflow, product, or product-behavior changes. The final follow-up changed only the two authorized test files; no production code changed.
+- **BE-013:** In progress pending review and separate merge authorization; PR #41 is Ready, not merged. **BE-019** remains a separate, non-blocking planned slug-contract follow-up. BE-014 products remain future scope. BE-017 remains Merged, not Done, pending the manual bootstrap-command exercise.
+- **Next:** await PR review and a separate explicit PO merge decision. If authorized later, use Create a merge commit only; no squash/rebase. No merge was performed in this session.
 
 
 
