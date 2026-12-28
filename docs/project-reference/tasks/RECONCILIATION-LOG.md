@@ -1391,3 +1391,32 @@ The PO explicitly authorized Phase 2 from plan commit 73b7a2129bcdef63f6fa1db574
 - **Remaining:** PO review of the updated PR diff. The PR is not Ready and no merge is authorized.
 - **Waiting:** PO review and any separate Ready/merge decision.
 - **Next:** provide final Head, CI and diff to the PO; stop. No production changes, products, BE-018, Ready or Merge.
+
+
+## 2026-12-28 — PR #41 marked Ready after PO authorization [USER][GH]
+
+### Pre-transition verification
+- PO explicitly authorized updating the PR description and converting PR #41 to Ready only; no merge authorization was given.
+- Live PR state before action: Open / Draft / not merged.
+- Exact PR Head matched: `788e732cc0c3a9e48e357fe1f741b41eaf6e306c`.
+- Exact base ref matched: `BackendApp` at `ea458eee46d27a721d2866a501e0d5a934363e5f`.
+- Live `BackendApp` branch ref matched the same base SHA.
+- Exact-Head check-runs: `backend`, `api-lint`, and `verify migrations` all completed with conclusion `success` on the exact Head SHA. Backend Maven verify: 81 tests, 0 failures, 0 errors, 0 skipped.
+
+### Actions and resulting state
+- Updated PR #41 description with the implementation scope, PO-approved semantics, non-blocking BE-019 boundary, exact Head/Base and exact-Head CI results. The description explicitly states that merge requires separate PO authorization and that only a merge commit is allowed if later authorized.
+- Marked PR #41 Ready for review.
+- Live result after transition: PR #41 Open / Ready / not merged; Head and Base remained unchanged. No merge action was called and no code/PR branch changes were made.
+- PR: https://github.com/mosalah00x-source/classic-store-New/pull/41
+- Exact-Head CI: https://github.com/mosalah00x-source/classic-store-New/actions/runs/52125884483
+
+### Documentation and scope
+- Updated only `docs/project-reference/STATE.md`, `docs/project-reference/tasks/REGISTER.md`, and this reconciliation log on `docs/project-reference`.
+- BE-013 remains In progress while PR #41 awaits review/merge; BE-019 remains a separate non-blocking planned follow-up.
+- No merge, product work, BE-018 work, migration, production-code edit, or change to `BackendApp` was performed.
+
+### R-01 handoff
+- **Done:** preconditions verified; PR description updated; PR #41 marked Ready; exact-Head CI recorded; documentation updated.
+- **Remaining:** independent PR review and a separate explicit PO merge decision. If authorized, merge commit only.
+- **Waiting:** PR review / PO merge authorization.
+- **Next:** stop and await PO direction. Do not merge without separate authorization.
